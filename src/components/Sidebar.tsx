@@ -30,7 +30,8 @@ import {
   Target,
   Scale,
   Workflow,
-  MessageSquareHeart
+  MessageSquareHeart,
+  Layers
 } from 'lucide-react';
 import { SupervisionRecord, PMReport } from '../types/inspiro';
 import { RadarChartWidget } from './RadarChartWidget';
@@ -59,6 +60,7 @@ export type NavTab =
   | 'quality-map'
   | 'growth-tracker'
   | 'moral-feedback'
+  | 'synthesis-contribution'
   | 'settings';
 
 interface SidebarProps {
@@ -235,6 +237,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Refleksi 360° & Pesan Moral',
       icon: MessageSquareHeart,
       badge: 'Suara Hati'
+    },
+    {
+      id: 'synthesis-contribution' as NavTab,
+      label: 'Interpretasi, Kontribusi & Sintesis',
+      icon: Layers,
+      badge: 'Terpadu'
     },
     {
       id: 'settings' as NavTab,

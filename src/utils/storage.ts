@@ -19,6 +19,7 @@ import { SEED_PRINCIPALS } from '../data/seedPrincipals';
 import { SEED_PRINCIPAL_MATURITY_RECORDS } from '../data/seedPrincipalMaturity';
 import { SEED_MANAGERIAL_EVALUATIONS } from '../data/seedManagerialEvaluations';
 import { SEED_MORAL_FEEDBACK_RECORDS } from '../data/seedMoralFeedback';
+import { SEED_SYNTHESIS_CONTRIBUTION_RECORDS } from '../data/seedSynthesisContribution';
 import { DEFAULT_SIDRAP_LOGO, DEFAULT_TUTWURI_LOGO } from '../data/defaultLogos';
 import {
   AppSettings,
@@ -50,7 +51,8 @@ import {
   MoralFeedbackRecord,
   MoralAISynthesis,
   MORAL_CATEGORY_LABELS,
-  MORAL_SOURCE_LABELS
+  MORAL_SOURCE_LABELS,
+  SynthesisContributionRecord
 } from '../types/inspiro';
 
 const TEACHERS_KEY = 'inspiro_teachers';
@@ -71,6 +73,7 @@ const PRO_CONTRA_RECORDS_KEY = 'inspiro_pro_contra_records';
 const RPB_RECORDS_KEY = 'inspiro_rpb_records';
 const PRINCIPAL_MATURITY_RECORDS_KEY = 'inspiro_principal_maturity_records';
 const MORAL_FEEDBACK_KEY = 'inspiro_moral_feedback_records_v1';
+const SYNTHESIS_CONTRIBUTION_KEY = 'inspiro_synthesis_contribution_records_v1';
 
 // Helper to safely parse JSON from localStorage
 function safeParse<T>(key: string, fallback: T): T {
@@ -3262,3 +3265,261 @@ export function exportMoralFeedbackToWord(
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+// ========================================================================
+// 21. INTERPRETASI TEMUAN, KONTRIBUSI & SINTESIS TERPADU
+// ========================================================================
+
+export function getSynthesisContributionRecords(): SynthesisContributionRecord[] {
+  const records = safeParse<SynthesisContributionRecord[]>(SYNTHESIS_CONTRIBUTION_KEY, []);
+  if (records.length === 0) {
+    saveSynthesisContributionRecords(SEED_SYNTHESIS_CONTRIBUTION_RECORDS);
+    return SEED_SYNTHESIS_CONTRIBUTION_RECORDS;
+  }
+  return records;
+}
+
+export function saveSynthesisContributionRecords(records: SynthesisContributionRecord[]): void {
+  try {
+    localStorage.setItem(SYNTHESIS_CONTRIBUTION_KEY, JSON.stringify(records));
+  } catch (e) {
+    console.error('Error saving synthesis contribution records:', e);
+  }
+}
+
+export function saveSynthesisContributionRecord(record: SynthesisContributionRecord): void {
+  const current = getSynthesisContributionRecords();
+  const idx = current.findIndex((r) => r.id === record.id);
+  const now = new Date().toISOString();
+  let updated: SynthesisContributionRecord[];
+  if (idx >= 0) {
+    updated = [...current];
+    updated[idx] = { ...record, updatedAt: now };
+  } else {
+    updated = [{ ...record, createdAt: record.createdAt || now, updatedAt: now }, ...current];
+  }
+  saveSynthesisContributionRecords(updated);
+}
+
+export function deleteSynthesisContributionRecord(id: string): boolean {
+  const current = getSynthesisContributionRecords();
+  const filtered = current.filter((r) => r.id !== id);
+  if (filtered.length === current.length) return false;
+  saveSynthesisContributionRecords(filtered);
+  return true;
+}
+
+export function exportSynthesisContributionToWord(
+  record: SynthesisContributionRecord,
+  settings: AppSettings
+): void {
+  const agency = settings.governmentAgency || 'PEMERINTAH KABUPATEN SIDENRENG RAPPANG';
+  const schoolCity = settings.schoolCity || 'Pangkajene Sidenreng';
+  const supervisorName = record.supervisorName || settings.supervisorName || 'HERIANSYAH, S.Si., S.Pd., M.Pd';
+  const supervisorNip = record.supervisorNip || settings.supervisorNip || '19830819 201001 1 002';
+  const supervisorRole = record.supervisorRole || settings.supervisorRole || 'Pengawas Sekolah Pembina';
+  const supervisorRank = record.supervisorRank || settings.supervisorRank || 'Penata Tk. I / III.d';
+  const logoLeft = settings.logoUrl || DEFAULT_SIDRAP_LOGO;
+  const logoRight = settings.logoRightUrl || DEFAULT_TUTWURI_LOGO;
+
+  const esc = (str?: string) =>
+    (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const interpRows = record.interpretations
+    .map(
+      (item, idx) => `
+      <tr>
+        <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${idx + 1}</td>
+        <td style="border:1px solid #cbd5e1; padding:6px;">
+          <strong>${esc(item.findingTitle)}</strong><br/>
+          <span style="font-size:8.5pt; color:#1e40af;">${esc(item.domain)} · Prioritas: ${esc(item.priority)}</span>
+        </td>
+        <td style="border:1px solid #cbd5e1; padding:6px; font-size:9pt;">${esc(item.empiricalData)}</td>
+        <td style="border:1px solid #cbd5e1; padding:6px; font-size:9pt;">
+          <div><strong>Interpretasi:</strong> ${esc(item.interpretation)}</div>
+          <div style="margin-top:4px; color:#475569;"><strong>Faktor Akar:</strong> ${esc(item.rootCauseOrFactor)}</div>
+          <div style="margin-top:4px; color:#0f766e;"><strong>Implikasi:</strong> ${esc(item.implication)}</div>
+        </td>
+      </tr>
+    `
+    )
+    .join('');
+
+  const contribRows = record.contributions
+    .map(
+      (item, idx) => `
+      <tr>
+        <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${idx + 1}</td>
+        <td style="border:1px solid #cbd5e1; padding:6px;">
+          <strong>${esc(item.title)}</strong><br/>
+          <span style="font-size:8.5pt; color:#047857;">Penerima: ${esc(item.recipient)}</span>
+        </td>
+        <td style="border:1px solid #cbd5e1; padding:6px; font-size:9pt;">
+          <div><strong>Kondisi Awal:</strong> ${esc(item.beforeState)}</div>
+          <div style="margin-top:4px;"><strong>Kontribusi Nyata:</strong> ${esc(item.concreteContribution)}</div>
+        </td>
+        <td style="border:1px solid #cbd5e1; padding:6px; font-size:9pt;">
+          <div><strong>Dampak Terukur:</strong> ${esc(item.measuredImpact)}</div>
+          <div style="margin-top:4px; color:#475569;"><strong>Bukti Dukung:</strong> ${esc(item.supportingEvidence)}</div>
+        </td>
+      </tr>
+    `
+    )
+    .join('');
+
+  const synthRows = record.syntheses
+    .map(
+      (item, idx) => `
+      <tr>
+        <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${idx + 1}</td>
+        <td style="border:1px solid #cbd5e1; padding:6px;">
+          <strong>${esc(item.theme)}</strong><br/>
+          <span style="font-size:8.5pt; color:#4338ca;">Jalur Data: ${esc(item.crossModuleThread)}</span>
+        </td>
+        <td style="border:1px solid #cbd5e1; padding:6px; font-size:9pt;">${esc(item.synthesisStatement)}</td>
+        <td style="border:1px solid #cbd5e1; padding:6px; font-size:9pt;">
+          <div>${esc(item.strategicRecommendation)}</div>
+          <div style="margin-top:4px; font-size:8.5pt; color:#475569;"><strong>PIC/Linimasa:</strong> ${esc(item.picAndHorizon)}</div>
+        </td>
+      </tr>
+    `
+    )
+    .join('');
+
+  const html = `
+    <!DOCTYPE html>
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+    <head>
+      <meta charset="utf-8">
+      <title>${esc(record.title)}</title>
+      <style>
+        body { font-family: 'Calibri', 'Times New Roman', sans-serif; font-size: 10.5pt; line-height: 1.4; color: #0f172a; margin: 20px; }
+        .title-doc { text-align: center; margin: 14px 0; }
+        .title-doc h2 { margin: 0; font-size: 13pt; text-transform: uppercase; text-decoration: underline; font-weight: bold; }
+        .title-doc p { margin: 4px 0 0 0; font-size: 9.5pt; font-weight: bold; color: #334155; }
+        .section-title { font-size: 11pt; font-weight: bold; text-transform: uppercase; color: #0f172a; margin: 16px 0 6px 0; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 3px; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 12px; }
+        .data-table th { background-color: #0f172a; color: #ffffff; border: 1px solid #334155; padding: 6px; text-align: left; }
+      </style>
+    </head>
+    <body>
+      <table style="width:100%; border-bottom:3px double #000000; padding-bottom:10px; margin-bottom:12px; border-collapse:collapse;">
+        <tr>
+          <td style="width:75px; text-align:center; vertical-align:middle; border:none; padding-right:8px;">
+            <img src="${logoLeft}" width="70" height="75" style="object-fit:contain;" alt="Logo Kabupaten Sidenreng Rappang" />
+          </td>
+          <td style="text-align:center; vertical-align:middle; border:none; padding:0 8px;">
+            <div style="font-size:12pt; font-weight:bold; text-transform:uppercase; margin:0; line-height:1.2;">${esc(agency.toUpperCase())}</div>
+            <div style="font-size:13.5pt; font-weight:bold; text-transform:uppercase; margin:2px 0; line-height:1.2;">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>
+            <div style="font-size:10.5pt; font-weight:bold; text-transform:uppercase; margin:0; color:#1e293b; line-height:1.2;">PENGAWAS SEKOLAH PEMBINA KABUPATEN SIDENRENG RAPPANG</div>
+            <div style="font-size:8.5pt; font-style:italic; margin-top:3px; color:#333333; line-height:1.2;">Alamat: Kompleks SKPD Jl. Harapan Baru No. 1, Pangkajene, Kab. Sidenreng Rappang, Sulawesi Selatan (91611)</div>
+          </td>
+          <td style="width:75px; text-align:center; vertical-align:middle; border:none; padding-left:8px;">
+            <img src="${logoRight}" width="70" height="75" style="object-fit:contain;" alt="Logo Tut Wuri Handayani" />
+          </td>
+        </tr>
+      </table>
+
+      <div class="title-doc">
+        <h2>DOSSIER INTERPRETASI TEMUAN, KONTRIBUSI &amp; SINTESIS TERPADU</h2>
+        <p>${esc(record.title)}</p>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; margin-bottom:12px; font-size:10pt;">
+        <tr>
+          <td style="width:20%;"><strong>Cakupan Binaan</strong></td>
+          <td style="width:2%;">:</td>
+          <td style="width:44%;">${esc(record.scopeLabel)}</td>
+          <td style="width:16%;"><strong>Tahun / Semester</strong></td>
+          <td style="width:2%;">:</td>
+          <td>${esc(record.academicYear)} (${esc(record.semester)})</td>
+        </tr>
+        <tr>
+          <td><strong>Pengawas Pembina</strong></td>
+          <td>:</td>
+          <td>${esc(supervisorName)} (NIP. ${esc(supervisorNip)})</td>
+          <td><strong>Tanggal Susun</strong></td>
+          <td>:</td>
+          <td>${esc(record.date)}</td>
+        </tr>
+      </table>
+
+      <div style="background-color:#f8fafc; border:1px solid #cbd5e1; padding:8px 12px; margin-bottom:12px; font-size:9.5pt;">
+        <strong>Ringkasan Eksekutif Lintas Instrumen:</strong><br/>
+        ${esc(record.executiveSummary)}
+      </div>
+
+      <div class="section-title">A. Interpretasi Temuan Lintas Modul</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:5%;">No</th>
+            <th style="width:24%;">Judul Temuan &amp; Domain</th>
+            <th style="width:31%;">Data Empiris Lapangan</th>
+            <th style="width:40%;">Interpretasi, Faktor Akar &amp; Implikasi</th>
+          </tr>
+        </thead>
+        <tbody>${interpRows}</tbody>
+      </table>
+
+      <div class="section-title">B. Kontribusi Nyata Pendampingan &amp; Aplikasi INSPIRO</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:5%;">No</th>
+            <th style="width:24%;">Judul &amp; Penerima Manfaat</th>
+            <th style="width:36%;">Kondisi Awal &amp; Kontribusi Konkret</th>
+            <th style="width:35%;">Dampak Terukur &amp; Bukti Dukung</th>
+          </tr>
+        </thead>
+        <tbody>${contribRows}</tbody>
+      </table>
+
+      <div class="section-title">C. Sintesis Strategis &amp; Rekomendasi Lintas Siklus</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:5%;">No</th>
+            <th style="width:25%;">Tema &amp; Benang Merah Modul</th>
+            <th style="width:36%;">Pernyataan Sintesis</th>
+            <th style="width:34%;">Rekomendasi &amp; Linimasa</th>
+          </tr>
+        </thead>
+        <tbody>${synthRows}</tbody>
+      </table>
+
+      <div style="background-color:#f0fdf4; border:1px solid #86efac; padding:10px 12px; margin-top:10px; font-size:9.5pt;">
+        <strong>Proposisi Sintesis Puncak Pengawas:</strong><br/>
+        ${esc(record.grandSynthesisStatement)}
+        <div style="margin-top:6px; font-style:italic; color:#334155;">"${esc(record.closingReflection)}"</div>
+      </div>
+
+      <table style="width:100%; margin-top:28px; border-collapse:collapse; border:none;">
+        <tr style="border:none;">
+          <td style="width:50%; border:none;">&nbsp;</td>
+          <td style="width:50%; text-align:center; vertical-align:top; border:none; padding:4px;">
+            ${esc(schoolCity)}, ${esc(record.date)}<br/>
+            <strong>${esc(supervisorRole)}</strong>
+            <div style="height:70px; line-height:70px;">&nbsp;</div>
+            <strong><u>${esc(supervisorName)}</u></strong><br/>
+            NIP. ${esc(supervisorNip)}<br/>
+            <span style="font-size:9pt; color:#475569;">Pangkat/Gol: ${esc(supervisorRank)}</span>
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const safeTitle = (record.scopeLabel || 'Sidrap').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 40);
+  a.download = `Interpretasi_Kontribusi_Sintesis_${safeTitle}_${record.date}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+

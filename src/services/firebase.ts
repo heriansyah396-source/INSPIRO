@@ -30,7 +30,7 @@ import {
 import firebaseConfig from '@/firebase-applet-config.json';
 
 export { onAuthStateChanged };
-import { SupervisionRecord, Teacher, Principal, ManagerialEvaluationRecord, AppSettings, PMReport, ManagedAccount, VisitAgenda, MoralFeedbackRecord } from '../types/inspiro';
+import { SupervisionRecord, Teacher, Principal, ManagerialEvaluationRecord, AppSettings, PMReport, ManagedAccount, VisitAgenda, MoralFeedbackRecord, SynthesisContributionRecord } from '../types/inspiro';
 
 // Initialize Firebase App
 export const app = initializeApp(firebaseConfig);
@@ -527,4 +527,37 @@ export async function fetchCloudMoralFeedbacks(): Promise<MoralFeedbackRecord[]>
   }
 }
 
+// 10. Cloud Synthesis, Finding Interpretation & Contribution Dossiers Sync
+export async function syncSynthesisRecordToCloud(record: SynthesisContributionRecord): Promise<void> {
+  const path = `synthesis_reports/${record.id}`;
+  try {
+    const cleanRecord = JSON.parse(JSON.stringify(record));
+    await setDoc(doc(db, 'synthesis_reports', record.id), cleanRecord);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
 
+export async function deleteSynthesisRecordFromCloud(id: string): Promise<void> {
+  const path = `synthesis_reports/${id}`;
+  try {
+    await deleteDoc(doc(db, 'synthesis_reports', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function fetchCloudSynthesisRecords(): Promise<SynthesisContributionRecord[]> {
+  const path = 'synthesis_reports';
+  try {
+    const snap = await getDocs(collection(db, 'synthesis_reports'));
+    const list: SynthesisContributionRecord[] = [];
+    snap.forEach((d) => {
+      list.push(d.data() as SynthesisContributionRecord);
+    });
+    return list;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}

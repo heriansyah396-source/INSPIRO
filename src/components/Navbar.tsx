@@ -116,6 +116,10 @@ const TAB_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
     title: 'Refleksi 360° & Pesan Moral Pengawas',
     subtitle: 'Suara hati guru (tanpa login) & kepala sekolah, Barometer Kehadiran 4 Dimensi, dan Cermin Refleksi AI'
   },
+  'synthesis-contribution': {
+    title: 'Interpretasi Temuan, Kontribusi & Sintesis',
+    subtitle: 'Muara terpadu lintas modul INSPIRO: pemaknaan temuan empiris, peta kontribusi nyata, dan sintesis strategis'
+  },
   settings: {
     title: 'Pengaturan Sistem',
     subtitle: 'Identitas sekolah, data pengawas, dan backup / restore database'

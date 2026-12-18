@@ -281,6 +281,72 @@
         }
       },
       "required": ["id", "date", "schoolName", "senderRole", "isAnonymous", "senderName", "sourceChannel", "category", "averageScore", "message", "status", "createdAt", "updatedAt"]
+    },
+    "SynthesisContributionEntity": {
+      "title": "SynthesisContributionEntity",
+      "description": "Cross-module finding interpretation, multi-stakeholder contribution, and strategic synthesis dossier.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique synthesis dossier ID.",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Document title.",
+          "maxLength": 300
+        },
+        "scopeLabel": {
+          "type": "string",
+          "description": "Target school or regional scope.",
+          "maxLength": 200
+        },
+        "academicYear": {
+          "type": "string",
+          "description": "Academic year.",
+          "maxLength": 30
+        },
+        "semester": {
+          "type": "string",
+          "enum": ["Ganjil", "Genap"],
+          "description": "Academic semester."
+        },
+        "date": {
+          "type": "string",
+          "description": "Document date YYYY-MM-DD.",
+          "maxLength": 20
+        },
+        "supervisorName": {
+          "type": "string",
+          "description": "Supervisor full name.",
+          "maxLength": 150
+        },
+        "executiveSummary": {
+          "type": "string",
+          "description": "Executive narrative summary.",
+          "maxLength": 5000
+        },
+        "grandSynthesisStatement": {
+          "type": "string",
+          "description": "Core overarching synthesis statement.",
+          "maxLength": 5000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "final"],
+          "description": "Dossier status."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation ISO timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last update ISO timestamp."
+        }
+      },
+      "required": ["id", "title", "scopeLabel", "academicYear", "semester", "date", "supervisorName", "executiveSummary", "grandSynthesisStatement", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -313,6 +379,12 @@
         "$ref": "#/entities/MoralFeedbackEntity"
       },
       "description": "360-degree moral feedback & supervisor self-reflection records."
+    },
+    "/synthesis_reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/SynthesisContributionEntity"
+      },
+      "description": "Integrated finding interpretation, contribution, and synthesis dossiers."
     }
   }
 }

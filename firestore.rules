@@ -99,10 +99,32 @@ service cloud.firestore {
       allow delete: if isValidId(feedbackId);
     }
 
+    function isValidSynthesisReport(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'scopeLabel', 'academicYear', 'semester', 'date',
+          'supervisorName', 'executiveSummary', 'grandSynthesisStatement',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 300
+        && data.scopeLabel is string && data.scopeLabel.size() <= 200
+        && data.supervisorName is string && data.supervisorName.size() <= 150
+        && data.executiveSummary is string && data.executiveSummary.size() <= 5000
+        && data.grandSynthesisStatement is string && data.grandSynthesisStatement.size() <= 5000
+        && data.status in ['draft', 'final'];
+    }
+
+    // Integrated Finding Interpretation, Contribution & Synthesis Dossiers
+    match /synthesis_reports/{reportId} {
+      allow read: if true;
+      allow create, update: if isValidId(reportId) && isValidSynthesisReport(request.resource.data);
+      allow delete: if isValidId(reportId);
+    }
+
     // Default deny catch-all for any other path
     match /{document=**} {
       allow read, write: if false;
     }
   }
 }
+
 

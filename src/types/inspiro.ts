@@ -2670,3 +2670,94 @@ export const MORAL_SOURCE_LABELS: Record<
     badgeColor: 'bg-slate-100 text-slate-700 border-slate-300'
   }
 };
+
+// ========================================================================
+// INTERPRETASI TEMUAN, KONTRIBUSI & SINTESIS TERPADU PENGAWAS
+// ========================================================================
+
+export type FindingDomainKey =
+  | 'Akademik & Pedagogik'
+  | 'Manajerial & Kepemimpinan'
+  | 'Pembelajaran Mendalam (PM)'
+  | 'Iklim & Suara Hati 360°';
+
+export type ContributionRecipientKey =
+  | 'Guru & Pembelajaran Kelas'
+  | 'Kepala Sekolah & Tata Kelola'
+  | 'Pengawas & Ekosistem Binaan'
+  | 'Konseptual / Best Practice Daerah';
+
+export interface FindingInterpretationItem {
+  id: string;
+  domain: FindingDomainKey;
+  findingTitle: string;
+  empiricalData: string;
+  interpretation: string;
+  rootCauseOrFactor: string;
+  implication: string;
+  priority: 'Tinggi' | 'Menengah' | 'Penguatan';
+}
+
+export interface ContributionDimensionItem {
+  id: string;
+  recipient: ContributionRecipientKey;
+  title: string;
+  beforeState: string;
+  concreteContribution: string;
+  measuredImpact: string;
+  supportingEvidence: string;
+}
+
+export interface SynthesisPropositionItem {
+  id: string;
+  theme: string;
+  crossModuleThread: string;
+  synthesisStatement: string;
+  strategicRecommendation: string;
+  picAndHorizon: string;
+}
+
+export interface SynthesisSnapshotMetrics {
+  totalTeachers: number;
+  totalPrincipals: number;
+  totalSupervisions: number;
+  avgSupervisionScore: number;
+  totalPMReports: number;
+  totalLearningEnv: number;
+  totalDigitalPM: number;
+  totalPartnershipPM: number;
+  totalContextualProblems: number;
+  totalSOAR: number;
+  totalSWOT: number;
+  totalRPB: number;
+  totalQuickWins: number;
+  totalMaturity: number;
+  totalMoralFeedbacks: number;
+  avgMoralBarometer: number;
+}
+
+export interface SynthesisContributionRecord {
+  id: string;
+  title: string;
+  scopeLabel: string;
+  academicYear: string;
+  semester: 'Ganjil' | 'Genap';
+  date: string;
+  supervisorName: string;
+  supervisorNip: string;
+  supervisorRole: string;
+  supervisorRank?: string;
+  headmasterName?: string;
+  headmasterNip?: string;
+  executiveSummary: string;
+  interpretations: FindingInterpretationItem[];
+  contributions: ContributionDimensionItem[];
+  syntheses: SynthesisPropositionItem[];
+  grandSynthesisStatement: string;
+  closingReflection: string;
+  snapshotMetrics?: SynthesisSnapshotMetrics;
+  status: 'draft' | 'final';
+  createdAt: string;
+  updatedAt: string;
+}
+

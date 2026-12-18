@@ -39,6 +39,7 @@ import { PrincipalMaturityView } from './components/PrincipalMaturityView';
 import { PrincipalList } from './components/PrincipalList';
 import { MoralFeedbackView } from './components/MoralFeedbackView';
 import { PublicMoralFeedbackModal } from './components/PublicMoralFeedbackModal';
+import { SynthesisContributionView } from './components/SynthesisContributionView';
 import {
   AppSettings,
   SupervisionRecord,
@@ -57,7 +58,8 @@ import {
   RPBRecord,
   ManagerialMaturityRecord,
   QuickWinsRecord,
-  MoralFeedbackRecord
+  MoralFeedbackRecord,
+  SynthesisContributionRecord
 } from './types/inspiro';
 import {
   addTeacher,
@@ -120,7 +122,11 @@ import {
   getMoralFeedbackRecords,
   saveMoralFeedbackRecord,
   saveMoralFeedbackRecords,
-  deleteMoralFeedbackRecord
+  deleteMoralFeedbackRecord,
+  getSynthesisContributionRecords,
+  saveSynthesisContributionRecord,
+  saveSynthesisContributionRecords,
+  deleteSynthesisContributionRecord
 } from './utils/storage';
 import {
   auth,
@@ -146,6 +152,9 @@ import {
   syncMoralFeedbackToCloud,
   deleteMoralFeedbackFromCloud,
   fetchCloudMoralFeedbacks,
+  syncSynthesisRecordToCloud,
+  deleteSynthesisRecordFromCloud,
+  fetchCloudSynthesisRecords,
   UserRoleProfile
 } from './services/firebase';
 
@@ -175,6 +184,9 @@ export default function App() {
   const [quickWinsRecords, setQuickWinsRecords] = useState<QuickWinsRecord[]>(() => getQuickWinsRecords());
   const [maturityRecords, setMaturityRecords] = useState<ManagerialMaturityRecord[]>(() => getPrincipalMaturityRecords());
   const [moralFeedbacks, setMoralFeedbacks] = useState<MoralFeedbackRecord[]>(() => getMoralFeedbackRecords());
+  const [synthesisRecords, setSynthesisRecords] = useState<SynthesisContributionRecord[]>(() =>
+    getSynthesisContributionRecords()
+  );
   const [selectedSwotPrincipalId, setSelectedSwotPrincipalId] = useState<string | undefined>(undefined);
   const [settings, setSettings] = useState<AppSettings>(getSettings());
 
@@ -237,6 +249,7 @@ export default function App() {
     setQuickWinsRecords(getQuickWinsRecords());
     setMaturityRecords(getPrincipalMaturityRecords());
     setMoralFeedbacks(getMoralFeedbackRecords());
+    setSynthesisRecords(getSynthesisContributionRecords());
     setSettings(getSettings());
   }, []);
 
@@ -353,6 +366,19 @@ export default function App() {
           cloudMoralFeedbacks.forEach((m) => map.set(m.id, m));
           const merged = Array.from(map.values());
           saveMoralFeedbackRecords(merged);
+          return merged;
+        });
+      }
+
+      // 9. Sync Synthesis, Interpretation & Contribution Dossiers from Cloud
+      const cloudSynthesis = await fetchCloudSynthesisRecords();
+      if (cloudSynthesis && cloudSynthesis.length > 0) {
+        setSynthesisRecords((prev) => {
+          const map = new Map<string, SynthesisContributionRecord>();
+          prev.forEach((s) => map.set(s.id, s));
+          cloudSynthesis.forEach((s) => map.set(s.id, s));
+          const merged = Array.from(map.values());
+          saveSynthesisContributionRecords(merged);
           return merged;
         });
       }
@@ -773,6 +799,32 @@ export default function App() {
         refreshData();
         setConfirmModal(null);
         showToast('Catatan Dihapus', 'Pesan moral berhasil dihapus dari sistem dan Cloud.', 'info');
+      }
+    });
+  };
+
+  // Handlers: Interpretasi Temuan, Kontribusi & Sintesis Terpadu
+  const handleSaveSynthesisRecord = async (record: SynthesisContributionRecord) => {
+    saveSynthesisContributionRecord(record);
+    refreshData();
+    await syncSynthesisRecordToCloud(record).catch((err) =>
+      console.warn('Cloud sync synthesis record:', err)
+    );
+  };
+
+  const handleDeleteSynthesisRecord = (id: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: 'Hapus Dossier Sintesis?',
+      message: 'Apakah Anda yakin ingin menghapus dossier Interpretasi Temuan, Kontribusi & Sintesis ini?',
+      onConfirm: () => {
+        deleteSynthesisContributionRecord(id);
+        deleteSynthesisRecordFromCloud(id).catch((err) =>
+          console.warn('Cloud delete synthesis record:', err)
+        );
+        refreshData();
+        setConfirmModal(null);
+        showToast('Dossier Dihapus', 'Dossier sintesis berhasil dihapus dari sistem dan Cloud.', 'info');
       }
     });
   };
@@ -1299,6 +1351,31 @@ export default function App() {
                     handleSaveMoralFeedback(rec);
                   }}
                   onDeleteRecord={handleDeleteMoralFeedback}
+                  showToast={showToast}
+                />
+              )}
+
+              {/* Tab: Interpretasi Temuan, Kontribusi & Sintesis Terpadu */}
+              {currentTab === 'synthesis-contribution' && (
+                <SynthesisContributionView
+                  records={synthesisRecords}
+                  teachers={teachers}
+                  principals={principals}
+                  supervisions={supervisions}
+                  pmReports={pmReports}
+                  learningEnvRecords={learningEnvRecords}
+                  digitalPMRecords={digitalPMRecords}
+                  partnershipPMRecords={partnershipPMRecords}
+                  contextualProblems={contextualProblems}
+                  soarRecords={soarRecords}
+                  swotRecords={swotRecords}
+                  rpbRecords={rpbRecords}
+                  quickWinsRecords={quickWinsRecords}
+                  maturityRecords={maturityRecords}
+                  moralFeedbacks={moralFeedbacks}
+                  settings={settings}
+                  onSaveRecord={handleSaveSynthesisRecord}
+                  onDeleteRecord={handleDeleteSynthesisRecord}
                   showToast={showToast}
                 />
               )}
