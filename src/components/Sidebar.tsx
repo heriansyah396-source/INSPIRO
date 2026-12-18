@@ -31,7 +31,8 @@ import {
   Scale,
   Workflow,
   MessageSquareHeart,
-  Layers
+  Layers,
+  FileCheck2
 } from 'lucide-react';
 import { SupervisionRecord, PMReport } from '../types/inspiro';
 import { RadarChartWidget } from './RadarChartWidget';
@@ -45,6 +46,7 @@ export type NavTab =
   | 'quick-wins'
   | 'teachers'
   | 'contextual-problems'
+  | 'rpp-review'
   | 'supervision'
   | 'coaching'
   | 'teacher-quadrant'
@@ -147,6 +149,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Data Awal & Akar Masalah',
       icon: FileSearch,
       badge: 'Kontekstual'
+    },
+    {
+      id: 'rpp-review' as NavTab,
+      label: 'Telaah Modul Ajar / RPP',
+      icon: FileCheck2,
+      badge: '21 Butir'
     },
     {
       id: 'supervision' as NavTab,

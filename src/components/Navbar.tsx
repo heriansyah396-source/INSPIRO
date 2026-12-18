@@ -56,6 +56,10 @@ const TAB_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
     title: 'Data Awal & Akar Masalah Kontekstual',
     subtitle: 'Identifikasi fakta lapangan, diagnosis akar masalah (5-Whys), dan resep solusi supervisi'
   },
+  'rpp-review': {
+    title: 'Telaah Modul Ajar / RPP Kurikulum Merdeka',
+    subtitle: '21 indikator terintegrasi Pembelajaran Mendalam (Deep Learning) & Keselarasan Konstruktif'
+  },
   supervision: {
     title: 'Supervisi Akademik',
     subtitle: 'Instrumen observasi 12 indikator, pra-observasi, dan RTL'

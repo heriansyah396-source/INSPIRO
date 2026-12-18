@@ -20,6 +20,7 @@ import { SEED_PRINCIPAL_MATURITY_RECORDS } from '../data/seedPrincipalMaturity';
 import { SEED_MANAGERIAL_EVALUATIONS } from '../data/seedManagerialEvaluations';
 import { SEED_MORAL_FEEDBACK_RECORDS } from '../data/seedMoralFeedback';
 import { SEED_SYNTHESIS_CONTRIBUTION_RECORDS } from '../data/seedSynthesisContribution';
+import { SEED_RPP_REVIEW_RECORDS } from '../data/seedRppReview';
 import { DEFAULT_SIDRAP_LOGO, DEFAULT_TUTWURI_LOGO } from '../data/defaultLogos';
 import {
   AppSettings,
@@ -52,7 +53,11 @@ import {
   MoralAISynthesis,
   MORAL_CATEGORY_LABELS,
   MORAL_SOURCE_LABELS,
-  SynthesisContributionRecord
+  SynthesisContributionRecord,
+  RppReviewRecord,
+  RPP_REVIEW_SECTIONS,
+  RPP_REVIEW_INDICATORS,
+  RPP_REVIEW_MAX_SCORE
 } from '../types/inspiro';
 
 const TEACHERS_KEY = 'inspiro_teachers';
@@ -74,6 +79,7 @@ const RPB_RECORDS_KEY = 'inspiro_rpb_records';
 const PRINCIPAL_MATURITY_RECORDS_KEY = 'inspiro_principal_maturity_records';
 const MORAL_FEEDBACK_KEY = 'inspiro_moral_feedback_records_v1';
 const SYNTHESIS_CONTRIBUTION_KEY = 'inspiro_synthesis_contribution_records_v1';
+const RPP_REVIEW_KEY = 'inspiro_rpp_review_records_v1';
 
 // Helper to safely parse JSON from localStorage
 function safeParse<T>(key: string, fallback: T): T {
@@ -3522,4 +3528,216 @@ export function exportSynthesisContributionToWord(
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+// =========================================================================
+// TELAAH MODUL AJAR / RPP KURIKULUM MERDEKA STORAGE & WORD EXPORT
+// =========================================================================
+
+export function getRppReviewRecords(): RppReviewRecord[] {
+  const stored = safeParse<RppReviewRecord[]>(RPP_REVIEW_KEY, []);
+  if (stored.length === 0) {
+    saveRppReviewRecords(SEED_RPP_REVIEW_RECORDS);
+    return SEED_RPP_REVIEW_RECORDS;
+  }
+  return stored;
+}
+
+export function saveRppReviewRecords(records: RppReviewRecord[]): void {
+  try {
+    localStorage.setItem(RPP_REVIEW_KEY, JSON.stringify(records));
+  } catch (e) {
+    console.error('Error saving RPP review records:', e);
+  }
+}
+
+export function saveRppReviewRecord(record: RppReviewRecord): void {
+  const current = getRppReviewRecords();
+  const idx = current.findIndex((r) => r.id === record.id);
+  const now = new Date().toISOString();
+  let updated: RppReviewRecord[];
+  if (idx >= 0) {
+    updated = [...current];
+    updated[idx] = { ...record, updatedAt: now };
+  } else {
+    updated = [{ ...record, createdAt: record.createdAt || now, updatedAt: now }, ...current];
+  }
+  saveRppReviewRecords(updated);
+}
+
+export function deleteRppReviewRecord(id: string): boolean {
+  const current = getRppReviewRecords();
+  const filtered = current.filter((r) => r.id !== id);
+  if (filtered.length === current.length) return false;
+  saveRppReviewRecords(filtered);
+  return true;
+}
+
+export function exportRppReviewToWord(record: RppReviewRecord, settings: AppSettings): void {
+  const agency = settings.governmentAgency || 'PEMERINTAH KABUPATEN SIDENRENG RAPPANG';
+  const schoolCity = settings.schoolCity || 'Pangkajene Sidenreng';
+  const logoLeft = settings.logoUrl || DEFAULT_SIDRAP_LOGO;
+  const logoRight = settings.logoRightUrl || DEFAULT_TUTWURI_LOGO;
+
+  const esc = (str?: string) =>
+    (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const tableRows = RPP_REVIEW_SECTIONS.map((sec) => {
+    const headerRow = `
+      <tr style="background-color:#e2e8f0; font-weight:bold;">
+        <td style="border:1px solid #334155; padding:5px; text-align:center;">${sec.code}</td>
+        <td style="border:1px solid #334155; padding:5px;" colspan="5">${esc(sec.title)}</td>
+      </tr>
+    `;
+    const itemRows = sec.indicatorIds
+      .map((indId) => {
+        const ind = RPP_REVIEW_INDICATORS.find((i) => i.id === indId);
+        if (!ind) return '';
+        const sc = record.scores[ind.id];
+        const note = record.notes[ind.id] || '';
+        return `
+          <tr>
+            <td style="border:1px solid #334155; padding:5px; text-align:center; vertical-align:top;">${ind.id}</td>
+            <td style="border:1px solid #334155; padding:5px; vertical-align:top;">${esc(ind.text)}</td>
+            <td style="border:1px solid #334155; padding:5px; text-align:center; font-size:12pt;">${sc === 0 ? '&#10003;' : ''}</td>
+            <td style="border:1px solid #334155; padding:5px; text-align:center; font-size:12pt;">${sc === 1 ? '&#10003;' : ''}</td>
+            <td style="border:1px solid #334155; padding:5px; text-align:center; font-size:12pt;">${sc === 2 ? '&#10003;' : ''}</td>
+            <td style="border:1px solid #334155; padding:5px; vertical-align:top; font-size:9pt;">${esc(note)}</td>
+          </tr>
+        `;
+      })
+      .join('');
+    return headerRow + itemRows;
+  }).join('');
+
+  const html = `
+    <!DOCTYPE html>
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+    <head>
+      <meta charset="utf-8">
+      <title>Instrumen Telaah Modul Ajar - ${esc(record.namaGuru)}</title>
+      <style>
+        body { font-family: 'Calibri', 'Arial', sans-serif; font-size: 9.5pt; line-height: 1.3; color: #0f172a; margin: 18px; }
+        .doc-title { text-align: center; margin: 12px 0 14px 0; }
+        .doc-title h2 { margin: 0; font-size: 12pt; text-transform: uppercase; font-weight: bold; text-decoration: underline; }
+        .doc-title p { margin: 3px 0 0 0; font-size: 9.5pt; font-style: italic; color: #334155; }
+        h3 { font-size: 10pt; margin: 12px 0 5px 0; color: #0f172a; }
+        table { width: 100%; border-collapse: collapse; }
+        .identity-td { padding: 2.5px 4px; vertical-align: top; }
+        .rubric-th { background-color: #1e293b; color: #ffffff; border: 1px solid #334155; padding: 6px; font-size: 9pt; }
+      </style>
+    </head>
+    <body>
+      <table style="border-bottom:3px double #000000; padding-bottom:8px; margin-bottom:10px;">
+        <tr>
+          <td style="width:70px; text-align:center; vertical-align:middle; border:none;">
+            <img src="${logoLeft}" width="64" height="68" alt="Logo Daerah" />
+          </td>
+          <td style="text-align:center; vertical-align:middle; border:none;">
+            <div style="font-size:11pt; font-weight:bold; text-transform:uppercase;">${esc(agency.toUpperCase())}</div>
+            <div style="font-size:12.5pt; font-weight:bold; text-transform:uppercase;">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>
+            <div style="font-size:10pt; font-weight:bold; text-transform:uppercase;">${esc((record.satuanPendidikan || settings.schoolName || '').toUpperCase())}</div>
+            <div style="font-size:8pt; font-style:italic; color:#334155;">${esc(settings.schoolAddress || '')}</div>
+          </td>
+          <td style="width:70px; text-align:center; vertical-align:middle; border:none;">
+            <img src="${logoRight}" width="64" height="68" alt="Logo Tut Wuri" />
+          </td>
+        </tr>
+      </table>
+
+      <div class="doc-title">
+        <h2>INSTRUMEN TELAAH MODUL AJAR / RPP KURIKULUM MERDEKA</h2>
+        <p>(Terintegrasi Pembelajaran Mendalam / Deep Learning &amp; Keselarasan Konstruktif)</p>
+      </div>
+
+      <h3>A. Identitas Dokumen &amp; Guru</h3>
+      <table style="margin-bottom:8px; font-size:9.5pt;">
+        <tr><td class="identity-td" style="width:32%;">• Nama Satuan Pendidikan</td><td class="identity-td" style="width:2%;">:</td><td class="identity-td">${esc(record.satuanPendidikan)}</td></tr>
+        <tr><td class="identity-td">• Nama Guru</td><td class="identity-td">:</td><td class="identity-td"><strong>${esc(record.namaGuru)}</strong></td></tr>
+        <tr><td class="identity-td">• NIP</td><td class="identity-td">:</td><td class="identity-td">${esc(record.nipGuru || '-')}</td></tr>
+        <tr><td class="identity-td">• Mata Pelajaran / Fase / Kelas</td><td class="identity-td">:</td><td class="identity-td">${esc(record.mapelFaseKelas)}</td></tr>
+        <tr><td class="identity-td">• Topik / Materi Pokok</td><td class="identity-td">:</td><td class="identity-td">${esc(record.topikMateri)}</td></tr>
+        <tr><td class="identity-td">• Alokasi Waktu</td><td class="identity-td">:</td><td class="identity-td">${esc(record.alokasiWaktu || '-')}</td></tr>
+        <tr><td class="identity-td">• Hari / Tanggal Telaah</td><td class="identity-td">:</td><td class="identity-td">${esc(record.tanggalTelaah)}</td></tr>
+      </table>
+
+      <h3>B. Petunjuk Pengisian</h3>
+      <p style="margin:2px 0 6px 0; font-size:9pt;">
+        Berilah tanda centang (&#10003;) pada kolom skor sesuai kondisi dokumen Modul Ajar / RPP yang ditelaah:<br/>
+        • <strong>Skor 0 (Tidak Ada):</strong> Komponen tidak tercantum dalam dokumen.<br/>
+        • <strong>Skor 1 (Kurang Sesuai):</strong> Komponen tercantum namun belum sesuai prinsip Kurikulum Merdeka / Pembelajaran Mendalam atau belum selaras antarbagian.<br/>
+        • <strong>Skor 2 (Sesuai / Lengkap):</strong> Komponen tercantum lengkap, jelas, mendalam, dan selaras dari awal hingga akhir.
+      </p>
+
+      <h3>C. Aspek yang Ditelaah</h3>
+      <table style="font-size:8.8pt; margin-bottom:10px;">
+        <thead>
+          <tr>
+            <th class="rubric-th" style="width:5%;">No</th>
+            <th class="rubric-th" style="width:50%; text-align:left;">Komponen &amp; Indikator Telaah</th>
+            <th class="rubric-th" style="width:5%;">0</th>
+            <th class="rubric-th" style="width:5%;">1</th>
+            <th class="rubric-th" style="width:5%;">2</th>
+            <th class="rubric-th" style="width:30%; text-align:left;">Catatan / Saran Perbaikan</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${tableRows}
+          <tr style="background-color:#f8fafc; font-weight:bold;">
+            <td colspan="2" style="border:1px solid #334155; padding:6px; text-align:right;">Total Skor Perolehan (Maksimal ${RPP_REVIEW_MAX_SCORE})</td>
+            <td colspan="3" style="border:1px solid #334155; padding:6px; text-align:center; font-size:10pt;">${record.totalScore}</td>
+            <td style="border:1px solid #334155; padding:6px;">Nilai Akhir: <strong>${record.finalScore}</strong> (${esc(record.category)})</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>D. Rekapitulasi Nilai &amp; Predikat</h3>
+      <div style="border:1px solid #334155; padding:8px 10px; background-color:#f8fafc; margin-bottom:10px; font-size:9.5pt;">
+        <div><strong>Nilai Akhir</strong> = (Total Skor Perolehan / ${RPP_REVIEW_MAX_SCORE}) &times; 100 = (${record.totalScore} / ${RPP_REVIEW_MAX_SCORE}) &times; 100 = <strong>${record.finalScore}</strong></div>
+        <div style="margin-top:4px;"><strong>Predikat:</strong> <strong>${esc(record.category)}</strong> — ${esc(record.categoryDescription)}</div>
+        <div style="margin-top:6px; font-size:8.5pt; color:#334155;">
+          Kategori Ketercapaian: 91–100 Amat Baik (Sangat Layak digunakan tanpa revisi) &middot; 81–90 Baik (Layak digunakan dengan catatan kecil) &middot; 71–80 Cukup (Perlu perbaikan pada beberapa komponen inti/keselarasan) &middot; &le;70 Kurang (Perlu pendampingan/coaching dan revisi menyeluruh)
+        </div>
+      </div>
+
+      <h3>E. Catatan Umum &amp; Kesepakatan Tindak Lanjut Supervisor</h3>
+      <div style="font-size:9.5pt; line-height:1.45;">
+        <p style="margin:4px 0;"><strong>1. Hal yang sudah baik / kekuatan dokumen:</strong><br/>${esc(record.strengthsNote || '-')}</p>
+        <p style="margin:6px 0;"><strong>2. Hal yang perlu ditingkatkan / direvisi:</strong><br/>${esc(record.improvementsNote || '-')}</p>
+        <p style="margin:6px 0;"><strong>3. Rekomendasi tindak lanjut (Coaching / Mentoring / IHT / KKG-MGMP):</strong><br/>${esc(record.followUpRecommendation || '-')}</p>
+      </div>
+
+      <table style="width:100%; margin-top:26px; border:none;">
+        <tr>
+          <td style="width:50%; text-align:center; vertical-align:top; border:none;">
+            Mengetahui,<br/>
+            <strong>${esc(record.reviewerRole)}</strong>
+            <div style="height:68px;">&nbsp;</div>
+            <strong><u>${esc(record.reviewerName)}</u></strong><br/>
+            NIP. ${esc(record.reviewerNip || '-')}
+          </td>
+          <td style="width:50%; text-align:center; vertical-align:top; border:none;">
+            ${esc(schoolCity)}, ${esc(record.tanggalTelaah)}<br/>
+            <strong>Guru yang Disupervisi</strong>
+            <div style="height:68px;">&nbsp;</div>
+            <strong><u>${esc(record.namaGuru)}</u></strong><br/>
+            NIP. ${esc(record.nipGuru || '-')}
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const safeName = (record.namaGuru || 'Guru').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 35);
+  a.download = `Telaah_Modul_Ajar_${safeName}_${record.tanggalTelaah}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 

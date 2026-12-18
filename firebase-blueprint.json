@@ -347,6 +347,33 @@
         }
       },
       "required": ["id", "title", "scopeLabel", "academicYear", "semester", "date", "supervisorName", "executiveSummary", "grandSynthesisStatement", "status", "createdAt", "updatedAt"]
+    },
+    "RppReviewEntity": {
+      "title": "RppReviewEntity",
+      "description": "Kurikulum Merdeka Modul Ajar / RPP review record with 21 indicators (0-2 scale, max 42) and supervisory follow-up notes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique RPP review record ID.", "maxLength": 128 },
+        "satuanPendidikan": { "type": "string", "description": "School name.", "maxLength": 200 },
+        "namaGuru": { "type": "string", "description": "Teacher name.", "maxLength": 150 },
+        "nipGuru": { "type": "string", "description": "Teacher NIP.", "maxLength": 50 },
+        "mapelFaseKelas": { "type": "string", "description": "Subject, phase, and grade.", "maxLength": 150 },
+        "topikMateri": { "type": "string", "description": "Topic / main learning material.", "maxLength": 300 },
+        "alokasiWaktu": { "type": "string", "description": "Time allocation.", "maxLength": 100 },
+        "tanggalTelaah": { "type": "string", "description": "Review date YYYY-MM-DD.", "maxLength": 30 },
+        "reviewerRole": { "type": "string", "enum": ["Kepala Sekolah", "Pengawas Sekolah"] },
+        "reviewerName": { "type": "string", "description": "Reviewer name.", "maxLength": 150 },
+        "totalScore": { "type": "number", "description": "Sum of 21 indicator scores (0-42)." },
+        "finalScore": { "type": "number", "description": "Scaled score 0-100." },
+        "category": { "type": "string", "enum": ["Amat Baik", "Baik", "Cukup", "Kurang"] },
+        "strengthsNote": { "type": "string", "maxLength": 3000 },
+        "improvementsNote": { "type": "string", "maxLength": 3000 },
+        "followUpRecommendation": { "type": "string", "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["draft", "selesai"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "satuanPendidikan", "namaGuru", "mapelFaseKelas", "topikMateri", "tanggalTelaah", "reviewerRole", "reviewerName", "totalScore", "finalScore", "category", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -385,6 +412,12 @@
         "$ref": "#/entities/SynthesisContributionEntity"
       },
       "description": "Integrated finding interpretation, contribution, and synthesis dossiers."
+    },
+    "/rpp_reviews/{reviewId}": {
+      "schema": {
+        "$ref": "#/entities/RppReviewEntity"
+      },
+      "description": "Kurikulum Merdeka Modul Ajar / RPP review instruments."
     }
   }
 }

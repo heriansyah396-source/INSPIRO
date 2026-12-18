@@ -30,7 +30,7 @@ import {
 import firebaseConfig from '@/firebase-applet-config.json';
 
 export { onAuthStateChanged };
-import { SupervisionRecord, Teacher, Principal, ManagerialEvaluationRecord, AppSettings, PMReport, ManagedAccount, VisitAgenda, MoralFeedbackRecord, SynthesisContributionRecord } from '../types/inspiro';
+import { SupervisionRecord, Teacher, Principal, ManagerialEvaluationRecord, AppSettings, PMReport, ManagedAccount, VisitAgenda, MoralFeedbackRecord, SynthesisContributionRecord, RppReviewRecord } from '../types/inspiro';
 
 // Initialize Firebase App
 export const app = initializeApp(firebaseConfig);
@@ -554,6 +554,41 @@ export async function fetchCloudSynthesisRecords(): Promise<SynthesisContributio
     const list: SynthesisContributionRecord[] = [];
     snap.forEach((d) => {
       list.push(d.data() as SynthesisContributionRecord);
+    });
+    return list;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}
+
+// 11. Cloud Telaah Modul Ajar / RPP Kurikulum Merdeka Sync
+export async function syncRppReviewToCloud(record: RppReviewRecord): Promise<void> {
+  const path = `rpp_reviews/${record.id}`;
+  try {
+    const cleanRecord = JSON.parse(JSON.stringify(record));
+    await setDoc(doc(db, 'rpp_reviews', record.id), cleanRecord);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteRppReviewFromCloud(id: string): Promise<void> {
+  const path = `rpp_reviews/${id}`;
+  try {
+    await deleteDoc(doc(db, 'rpp_reviews', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function fetchCloudRppReviews(): Promise<RppReviewRecord[]> {
+  const path = 'rpp_reviews';
+  try {
+    const snap = await getDocs(collection(db, 'rpp_reviews'));
+    const list: RppReviewRecord[] = [];
+    snap.forEach((d) => {
+      list.push(d.data() as RppReviewRecord);
     });
     return list;
   } catch (error) {

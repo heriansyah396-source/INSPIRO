@@ -40,6 +40,7 @@ import { PrincipalList } from './components/PrincipalList';
 import { MoralFeedbackView } from './components/MoralFeedbackView';
 import { PublicMoralFeedbackModal } from './components/PublicMoralFeedbackModal';
 import { SynthesisContributionView } from './components/SynthesisContributionView';
+import { RppReviewView } from './components/RppReviewView';
 import {
   AppSettings,
   SupervisionRecord,
@@ -59,7 +60,8 @@ import {
   ManagerialMaturityRecord,
   QuickWinsRecord,
   MoralFeedbackRecord,
-  SynthesisContributionRecord
+  SynthesisContributionRecord,
+  RppReviewRecord
 } from './types/inspiro';
 import {
   addTeacher,
@@ -126,7 +128,11 @@ import {
   getSynthesisContributionRecords,
   saveSynthesisContributionRecord,
   saveSynthesisContributionRecords,
-  deleteSynthesisContributionRecord
+  deleteSynthesisContributionRecord,
+  getRppReviewRecords,
+  saveRppReviewRecord,
+  saveRppReviewRecords,
+  deleteRppReviewRecord
 } from './utils/storage';
 import {
   auth,
@@ -155,6 +161,9 @@ import {
   syncSynthesisRecordToCloud,
   deleteSynthesisRecordFromCloud,
   fetchCloudSynthesisRecords,
+  syncRppReviewToCloud,
+  deleteRppReviewFromCloud,
+  fetchCloudRppReviews,
   UserRoleProfile
 } from './services/firebase';
 
@@ -187,6 +196,7 @@ export default function App() {
   const [synthesisRecords, setSynthesisRecords] = useState<SynthesisContributionRecord[]>(() =>
     getSynthesisContributionRecords()
   );
+  const [rppReviews, setRppReviews] = useState<RppReviewRecord[]>(() => getRppReviewRecords());
   const [selectedSwotPrincipalId, setSelectedSwotPrincipalId] = useState<string | undefined>(undefined);
   const [settings, setSettings] = useState<AppSettings>(getSettings());
 
@@ -250,6 +260,7 @@ export default function App() {
     setMaturityRecords(getPrincipalMaturityRecords());
     setMoralFeedbacks(getMoralFeedbackRecords());
     setSynthesisRecords(getSynthesisContributionRecords());
+    setRppReviews(getRppReviewRecords());
     setSettings(getSettings());
   }, []);
 
@@ -379,6 +390,19 @@ export default function App() {
           cloudSynthesis.forEach((s) => map.set(s.id, s));
           const merged = Array.from(map.values());
           saveSynthesisContributionRecords(merged);
+          return merged;
+        });
+      }
+
+      // 10. Sync Telaah Modul Ajar / RPP Reviews from Cloud
+      const cloudRppReviews = await fetchCloudRppReviews();
+      if (cloudRppReviews && cloudRppReviews.length > 0) {
+        setRppReviews((prev) => {
+          const map = new Map<string, RppReviewRecord>();
+          prev.forEach((r) => map.set(r.id, r));
+          cloudRppReviews.forEach((r) => map.set(r.id, r));
+          const merged = Array.from(map.values());
+          saveRppReviewRecords(merged);
           return merged;
         });
       }
@@ -829,6 +853,32 @@ export default function App() {
     });
   };
 
+  // Handlers: Telaah Modul Ajar / RPP Kurikulum Merdeka
+  const handleSaveRppReview = async (record: RppReviewRecord) => {
+    saveRppReviewRecord(record);
+    refreshData();
+    await syncRppReviewToCloud(record).catch((err) =>
+      console.warn('Cloud sync rpp review:', err)
+    );
+  };
+
+  const handleDeleteRppReview = (id: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: 'Hapus Instrumen Telaah?',
+      message: 'Apakah Anda yakin ingin menghapus dokumen Telaah Modul Ajar / RPP ini dari arsip dan Cloud?',
+      onConfirm: () => {
+        deleteRppReviewRecord(id);
+        deleteRppReviewFromCloud(id).catch((err) =>
+          console.warn('Cloud delete rpp review:', err)
+        );
+        refreshData();
+        setConfirmModal(null);
+        showToast('Dokumen Dihapus', 'Instrumen telaah Modul Ajar berhasil dihapus.', 'info');
+      }
+    });
+  };
+
   // Active Record for detail view
   const activeRecord =
     supervisions.find((s) => s.id === selectedSupervisionId) || supervisions[0];
@@ -1134,6 +1184,19 @@ export default function App() {
                   onNavigateToCoaching={(teacherId) => setCurrentTab('coaching')}
                   onNavigateToLearningEnv={() => setCurrentTab('pm-learning-env')}
                   onNavigateToDigitalPM={() => setCurrentTab('pm-digital')}
+                  showToast={showToast}
+                />
+              )}
+
+              {/* Tab: Telaah Modul Ajar / RPP Kurikulum Merdeka */}
+              {currentTab === 'rpp-review' && (
+                <RppReviewView
+                  records={rppReviews}
+                  teachers={teachers}
+                  principals={principals}
+                  settings={settings}
+                  onSaveRecord={handleSaveRppReview}
+                  onDeleteRecord={handleDeleteRppReview}
                   showToast={showToast}
                 />
               )}

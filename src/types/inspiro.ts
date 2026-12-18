@@ -2761,3 +2761,262 @@ export interface SynthesisContributionRecord {
   updatedAt: string;
 }
 
+// =========================================================================
+// TELAAH MODUL AJAR / RPP KURIKULUM MERDEKA (Deep Learning & Alignment)
+// =========================================================================
+
+export type RppReviewScore = 0 | 1 | 2;
+
+export type RppReviewSectionCode = 'I' | 'II' | 'III' | 'IV' | 'V' | 'VI';
+
+export interface RppReviewIndicator {
+  id: number;
+  sectionCode: RppReviewSectionCode;
+  sectionTitle: string;
+  text: string;
+}
+
+export interface RppReviewSection {
+  code: RppReviewSectionCode;
+  title: string;
+  indicatorIds: number[];
+}
+
+export const RPP_REVIEW_SECTIONS: RppReviewSection[] = [
+  { code: 'I', title: 'Identitas & Informasi Umum', indicatorIds: [1, 2, 3, 4] },
+  { code: 'II', title: 'Komponen Inti: Tujuan & Pemahaman', indicatorIds: [5, 6, 7] },
+  { code: 'III', title: 'Langkah Kegiatan & Pengalaman Pembelajaran Mendalam', indicatorIds: [8, 9, 10, 11, 12, 13] },
+  { code: 'IV', title: 'Asesmen & Tindak Lanjut', indicatorIds: [14, 15, 16, 17] },
+  { code: 'V', title: 'Validitas & Keselarasan Konstruktif (Alignment)', indicatorIds: [18, 19] },
+  { code: 'VI', title: 'Lampiran Pendukung', indicatorIds: [20, 21] }
+];
+
+export const RPP_REVIEW_INDICATORS: RppReviewIndicator[] = [
+  // I. Identitas & Informasi Umum
+  {
+    id: 1,
+    sectionCode: 'I',
+    sectionTitle: 'Identitas & Informasi Umum',
+    text: 'Mencantumkan identitas lengkap (penyusun, satuan pendidikan, tahun ajaran, jenjang/fase/kelas, alokasi waktu).'
+  },
+  {
+    id: 2,
+    sectionCode: 'I',
+    sectionTitle: 'Identitas & Informasi Umum',
+    text: 'Mencantumkan kompetensi awal (hasil asesmen awal/kesiapan belajar murid) sebagai pijakan perencanaan.'
+  },
+  {
+    id: 3,
+    sectionCode: 'I',
+    sectionTitle: 'Identitas & Informasi Umum',
+    text: 'Mencantumkan 8 Dimensi Profil Lulusan / Profil Pelajar Pancasila yang relevan dengan topik dan aktivitas belajar (Keimanan & Ketakwaan, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Kesehatan, Komunikasi).'
+  },
+  {
+    id: 4,
+    sectionCode: 'I',
+    sectionTitle: 'Identitas & Informasi Umum',
+    text: 'Mencantumkan sarana prasarana, target peserta didik, praktik pedagogis (model/strategi), lingkungan belajar, dan pemanfaatan digital (jika relevan).'
+  },
+  // II. Komponen Inti: Tujuan & Pemahaman
+  {
+    id: 5,
+    sectionCode: 'II',
+    sectionTitle: 'Komponen Inti: Tujuan & Pemahaman',
+    text: 'Tujuan Pembelajaran (TP) dirumuskan secara operasional (memuat kompetensi dan lingkup materi) serta selaras dengan CP.'
+  },
+  {
+    id: 6,
+    sectionCode: 'II',
+    sectionTitle: 'Komponen Inti: Tujuan & Pemahaman',
+    text: 'Mencantumkan Pemahaman Bermakna (manfaat kontekstual jangka panjang yang diperoleh murid setelah belajar).'
+  },
+  {
+    id: 7,
+    sectionCode: 'II',
+    sectionTitle: 'Komponen Inti: Tujuan & Pemahaman',
+    text: 'Mencantumkan Pertanyaan Pemantik yang memantik rasa ingin tahu, berpikir kritis, dan eksplorasi konsep.'
+  },
+  // III. Langkah Kegiatan & Pengalaman Pembelajaran Mendalam
+  {
+    id: 8,
+    sectionCode: 'III',
+    sectionTitle: 'Langkah Kegiatan & Pengalaman Pembelajaran Mendalam',
+    text: 'Pendahuluan: Memuat apersepsi kontekstual, motivasi, penyampaian tujuan, dan asesmen awal untuk memetakan kesiapan murid.'
+  },
+  {
+    id: 9,
+    sectionCode: 'III',
+    sectionTitle: 'Langkah Kegiatan & Pengalaman Pembelajaran Mendalam',
+    text: 'Kegiatan Inti (Siklus Pembelajaran Mendalam): Dirancang dengan prinsip Berkesadaran (Mindful), Bermakna (Meaningful), dan Menggembirakan (Joyful) melalui pengalaman belajar Memahami – Mengaplikasi – Merefleksi.'
+  },
+  {
+    id: 10,
+    sectionCode: 'III',
+    sectionTitle: 'Langkah Kegiatan & Pengalaman Pembelajaran Mendalam',
+    text: 'Diferensiasi Pembelajaran: Memuat penyesuaian konten, proses, atau produk sesuai kesiapan, minat, atau profil belajar murid.'
+  },
+  {
+    id: 11,
+    sectionCode: 'III',
+    sectionTitle: 'Langkah Kegiatan & Pengalaman Pembelajaran Mendalam',
+    text: 'Integrasi Program Prioritas & Karakter: Mengintegrasikan penguatan literasi-numerasi, pembiasaan karakter (7 Kebiasaan Anak Indonesia Hebat / budaya positif), dan/atau kecakapan digital/koding secara natural dalam aktivitas.'
+  },
+  {
+    id: 12,
+    sectionCode: 'III',
+    sectionTitle: 'Langkah Kegiatan & Pengalaman Pembelajaran Mendalam',
+    text: 'Penutup: Memuat kegiatan refleksi mendalam (murid dan guru), penyimpulan bersama, serta umpan balik/tindak lanjut pertemuan berikutnya.'
+  },
+  {
+    id: 13,
+    sectionCode: 'III',
+    sectionTitle: 'Langkah Kegiatan & Pengalaman Pembelajaran Mendalam',
+    text: 'Pembagian alokasi waktu pada pendahuluan, inti, dan penutup proporsional dan realistis.'
+  },
+  // IV. Asesmen & Tindak Lanjut
+  {
+    id: 14,
+    sectionCode: 'IV',
+    sectionTitle: 'Asesmen & Tindak Lanjut',
+    text: 'Merancang asesmen awal (assessment as/for learning) untuk memetakan kemampuan prasyarat murid.'
+  },
+  {
+    id: 15,
+    sectionCode: 'IV',
+    sectionTitle: 'Asesmen & Tindak Lanjut',
+    text: 'Merancang asesmen formatif (proses) beserta instrumen observasi/kinerja dan rubrik/KKTP (Kriteria Ketercapaian Tujuan Pembelajaran).'
+  },
+  {
+    id: 16,
+    sectionCode: 'IV',
+    sectionTitle: 'Asesmen & Tindak Lanjut',
+    text: 'Merancang asesmen sumatif (akhir lingkup materi/tujuan) yang mengukur pemahaman mendalam dan penalaran kritis (HOTS).'
+  },
+  {
+    id: 17,
+    sectionCode: 'IV',
+    sectionTitle: 'Asesmen & Tindak Lanjut',
+    text: 'Mencantumkan rencana program pengayaan dan remedial berdasarkan hasil asesmen.'
+  },
+  // V. Validitas & Keselarasan Konstruktif (Alignment)
+  {
+    id: 18,
+    sectionCode: 'V',
+    sectionTitle: 'Validitas & Keselarasan Konstruktif (Alignment)',
+    text: 'Terdapat benang merah yang konsisten antara rumusan TP → Aktivitas Inti → Instrumen Asesmen (tidak ada tujuan yang tidak diajarkan atau soal yang melenceng dari tujuan).'
+  },
+  {
+    id: 19,
+    sectionCode: 'V',
+    sectionTitle: 'Validitas & Keselarasan Konstruktif (Alignment)',
+    text: 'Tingkat kedalaman kognitif pada langkah pembelajaran sepadan dengan tuntutan kata kerja operasional pada TP dan soal asesmen.'
+  },
+  // VI. Lampiran Pendukung
+  {
+    id: 20,
+    sectionCode: 'VI',
+    sectionTitle: 'Lampiran Pendukung',
+    text: 'Melampirkan Lembar Kerja Peserta Didik (LKPD) yang mendorong eksplorasi/aplikasi konsep dengan instruksi yang jelas.'
+  },
+  {
+    id: 21,
+    sectionCode: 'VI',
+    sectionTitle: 'Lampiran Pendukung',
+    text: 'Melampirkan bahan bacaan guru & murid, glosarium, serta daftar pustaka yang relevan dan mutakhir.'
+  }
+];
+
+export const RPP_REVIEW_MAX_SCORE = 42;
+
+export type RppReviewCategoryLabel =
+  | 'Amat Baik'
+  | 'Baik'
+  | 'Cukup'
+  | 'Kurang';
+
+export function getRppReviewCategory(finalScore: number): {
+  label: RppReviewCategoryLabel;
+  description: string;
+} {
+  if (finalScore >= 91) {
+    return {
+      label: 'Amat Baik',
+      description: 'Sangat Layak digunakan tanpa revisi'
+    };
+  }
+  if (finalScore >= 81) {
+    return {
+      label: 'Baik',
+      description: 'Layak digunakan dengan catatan kecil'
+    };
+  }
+  if (finalScore >= 71) {
+    return {
+      label: 'Cukup',
+      description: 'Perlu perbaikan pada beberapa komponen inti/keselarasan'
+    };
+  }
+  return {
+    label: 'Kurang',
+    description: 'Perlu pendampingan/coaching dan revisi menyeluruh'
+  };
+}
+
+export function calculateRppReviewTotals(scores: Record<number, RppReviewScore | undefined>): {
+  totalScore: number;
+  finalScore: number;
+  answeredCount: number;
+  category: RppReviewCategoryLabel;
+  categoryDescription: string;
+} {
+  let totalScore = 0;
+  let answeredCount = 0;
+  RPP_REVIEW_INDICATORS.forEach((ind) => {
+    const val = scores[ind.id];
+    if (val === 0 || val === 1 || val === 2) {
+      totalScore += val;
+      answeredCount += 1;
+    }
+  });
+  const finalScore = Math.round((totalScore / RPP_REVIEW_MAX_SCORE) * 1000) / 10;
+  const cat = getRppReviewCategory(finalScore);
+  return {
+    totalScore,
+    finalScore,
+    answeredCount,
+    category: cat.label,
+    categoryDescription: cat.description
+  };
+}
+
+export interface RppReviewRecord {
+  id: string;
+  teacherId?: string;
+  satuanPendidikan: string;
+  namaGuru: string;
+  nipGuru: string;
+  mapelFaseKelas: string;
+  topikMateri: string;
+  alokasiWaktu: string;
+  tanggalTelaah: string;
+  academicYear?: string;
+  semester?: 'Ganjil' | 'Genap';
+  reviewerRole: 'Kepala Sekolah' | 'Pengawas Sekolah';
+  reviewerName: string;
+  reviewerNip: string;
+  reviewerRank?: string;
+  scores: Record<number, RppReviewScore>;
+  notes: Record<number, string>;
+  totalScore: number;
+  finalScore: number;
+  category: RppReviewCategoryLabel;
+  categoryDescription: string;
+  strengthsNote: string;
+  improvementsNote: string;
+  followUpRecommendation: string;
+  status: 'draft' | 'selesai';
+  createdAt: string;
+  updatedAt: string;
+}
+
+

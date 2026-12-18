@@ -120,6 +120,32 @@ service cloud.firestore {
       allow delete: if isValidId(reportId);
     }
 
+    function isValidRppReview(data) {
+      return data.keys().hasAll([
+          'id', 'satuanPendidikan', 'namaGuru', 'mapelFaseKelas',
+          'topikMateri', 'tanggalTelaah', 'reviewerRole', 'reviewerName',
+          'totalScore', 'finalScore', 'category', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.satuanPendidikan is string && data.satuanPendidikan.size() <= 200
+        && data.namaGuru is string && data.namaGuru.size() > 0 && data.namaGuru.size() <= 150
+        && data.mapelFaseKelas is string && data.mapelFaseKelas.size() <= 150
+        && data.topikMateri is string && data.topikMateri.size() <= 300
+        && data.tanggalTelaah is string && data.tanggalTelaah.size() <= 30
+        && data.reviewerRole in ['Kepala Sekolah', 'Pengawas Sekolah']
+        && data.reviewerName is string && data.reviewerName.size() <= 150
+        && data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 42
+        && data.finalScore is number && data.finalScore >= 0 && data.finalScore <= 100
+        && data.category in ['Amat Baik', 'Baik', 'Cukup', 'Kurang']
+        && data.status in ['draft', 'selesai'];
+    }
+
+    // Telaah Modul Ajar / RPP Kurikulum Merdeka
+    match /rpp_reviews/{reviewId} {
+      allow read: if true;
+      allow create, update: if isValidId(reviewId) && isValidRppReview(request.resource.data);
+      allow delete: if isValidId(reviewId);
+    }
+
     // Default deny catch-all for any other path
     match /{document=**} {
       allow read, write: if false;
