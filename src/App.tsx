@@ -1006,6 +1006,7 @@ export default function App() {
           {printRecord ? (
             <OfficialReportPrint
               supervision={printRecord}
+              allSupervisions={supervisions}
               settings={settings}
               onBack={handleClosePrint}
               onUpdateSettings={handleSaveSettings}
@@ -1194,6 +1195,7 @@ export default function App() {
                 activeRecord ? (
                   <SupervisionDetail
                     supervision={activeRecord}
+                    allSupervisions={supervisions}
                     settings={settings}
                     onBack={() => setCurrentTab('reports')}
                     onEdit={() => handleEditSupervision(activeRecord.id)}

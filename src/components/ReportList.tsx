@@ -23,6 +23,7 @@ import { AppSettings, SupervisionRecord, Teacher } from '../types/inspiro';
 import { DEFAULT_SETTINGS } from '../data/seedData';
 import { exportSupervisionToWord } from '../utils/documentExport';
 import { TeacherRadarModal } from './TeacherRadarModal';
+import { SupervisionProgressPanel } from './SupervisionProgressPanel';
 
 interface ReportListProps {
   supervisions: SupervisionRecord[];
@@ -157,6 +158,15 @@ export const ReportList: React.FC<ReportListProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Grafik Perkembangan & Peta Titik Kuat / Perbaikan */}
+      {filteredSupervisions.length > 0 && (
+        <SupervisionProgressPanel
+          supervisions={filteredSupervisions}
+          mode="overview"
+          onSelectSupervision={onViewDetail}
+        />
+      )}
 
       {/* Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">

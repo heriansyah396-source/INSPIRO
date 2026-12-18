@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Printer,
   ArrowLeft,
@@ -22,6 +22,7 @@ import {
   SupervisionRecord
 } from '../types/inspiro';
 import { TeacherRadarChart } from './TeacherRadarChart';
+import { SupervisionProgressPanel } from './SupervisionProgressPanel';
 import {
   exportSupervisionToWord,
   printDocumentElement
@@ -33,6 +34,7 @@ import { DEFAULT_SIDRAP_LOGO, DEFAULT_TUTWURI_LOGO } from '../data/defaultLogos'
 
 interface OfficialReportPrintProps {
   supervision: SupervisionRecord;
+  allSupervisions?: SupervisionRecord[];
   settings: AppSettings;
   onBack: () => void;
   onUpdateSettings?: (newSettings: AppSettings) => void;
@@ -40,10 +42,23 @@ interface OfficialReportPrintProps {
 
 export const OfficialReportPrint: React.FC<OfficialReportPrintProps> = ({
   supervision,
+  allSupervisions,
   settings,
   onBack,
   onUpdateSettings
 }) => {
+  const teacherHistory = useMemo(() => {
+    const source = allSupervisions && allSupervisions.length > 0 ? allSupervisions : [supervision];
+    const targetTeacherId = (supervision.teacherId || '').trim().toLowerCase();
+    const targetName = (supervision.identity.namaGuru || '').trim().toLowerCase();
+    const matched = source.filter((item) => {
+      const itemTeacherId = (item.teacherId || '').trim().toLowerCase();
+      const itemName = (item.identity.namaGuru || '').trim().toLowerCase();
+      if (targetTeacherId && itemTeacherId && targetTeacherId === itemTeacherId) return true;
+      return Boolean(targetName && itemName && targetName === itemName);
+    });
+    return matched.some((m) => m.id === supervision.id) ? matched : [...matched, supervision];
+  }, [allSupervisions, supervision]);
   const [isExportingWord, setIsExportingWord] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
@@ -421,6 +436,21 @@ export const OfficialReportPrint: React.FC<OfficialReportPrintProps> = ({
               showLegend={true}
               showBreakdown={true}
               showRecommendations={false}
+            />
+          </div>
+        </div>
+
+        {/* BAGIAN IV.C: GRAFIK PERKEMBANGAN & DIAGNOSIS TITIK KUAT / PERBAIKAN */}
+        <div className="mb-6 print-avoid-break">
+          <div className="bg-slate-100 px-3 py-1 font-sans font-bold text-xs uppercase tracking-wider border-l-4 border-slate-800 mb-2">
+            IV.C. GRAFIK PERKEMBANGAN &amp; DIAGNOSIS TITIK KUAT / PERBAIKAN GURU
+          </div>
+          <div className="border border-slate-300 p-3 rounded bg-white font-sans">
+            <SupervisionProgressPanel
+              supervisions={teacherHistory}
+              focusTeacherId={supervision.teacherId}
+              focusSupervisionId={supervision.id}
+              mode="print"
             />
           </div>
         </div>

@@ -27,9 +27,11 @@ import { analyzeSupervision } from '../utils/storage';
 import { DEFAULT_SETTINGS } from '../data/seedData';
 import { exportSupervisionToWord } from '../utils/documentExport';
 import { TeacherRadarChart } from './TeacherRadarChart';
+import { SupervisionProgressPanel } from './SupervisionProgressPanel';
 
 interface SupervisionDetailProps {
   supervision: SupervisionRecord;
+  allSupervisions?: SupervisionRecord[];
   settings?: AppSettings;
   onBack: () => void;
   onEdit: () => void;
@@ -38,12 +40,26 @@ interface SupervisionDetailProps {
 
 export const SupervisionDetail: React.FC<SupervisionDetailProps> = ({
   supervision,
+  allSupervisions,
   settings = DEFAULT_SETTINGS,
   onBack,
   onEdit,
   onPrint
 }) => {
   const analysis = useMemo(() => analyzeSupervision(supervision), [supervision]);
+
+  const teacherHistory = useMemo(() => {
+    const source = allSupervisions && allSupervisions.length > 0 ? allSupervisions : [supervision];
+    const targetTeacherId = (supervision.teacherId || '').trim().toLowerCase();
+    const targetName = (supervision.identity.namaGuru || '').trim().toLowerCase();
+    const matched = source.filter((item) => {
+      const itemTeacherId = (item.teacherId || '').trim().toLowerCase();
+      const itemName = (item.identity.namaGuru || '').trim().toLowerCase();
+      if (targetTeacherId && itemTeacherId && targetTeacherId === itemTeacherId) return true;
+      return Boolean(targetName && itemName && targetName === itemName);
+    });
+    return matched.some((m) => m.id === supervision.id) ? matched : [...matched, supervision];
+  }, [allSupervisions, supervision]);
 
   const { identity, totalScore, finalScore, category } = supervision;
 
@@ -178,6 +194,14 @@ export const SupervisionDetail: React.FC<SupervisionDetailProps> = ({
           showRecommendations={true}
         />
       </div>
+
+      {/* Grafik Perkembangan Antar-Siklus & Diagnosis Titik Kuat / Perbaikan */}
+      <SupervisionProgressPanel
+        supervisions={teacherHistory}
+        focusTeacherId={supervision.teacherId}
+        focusSupervisionId={supervision.id}
+        mode="teacher"
+      />
 
       {/* Visual Stage Breakdown Progress Bars */}
       <div className="bg-white p-5 sm:p-6 rounded-xl border border-slate-200 shadow-2xs space-y-4">
