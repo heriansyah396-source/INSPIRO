@@ -32,7 +32,8 @@ import {
   Workflow,
   MessageSquareHeart,
   Layers,
-  FileCheck2
+  FileCheck2,
+  GitCompareArrows
 } from 'lucide-react';
 import { SupervisionRecord, PMReport } from '../types/inspiro';
 import { RadarChartWidget } from './RadarChartWidget';
@@ -47,6 +48,7 @@ export type NavTab =
   | 'teachers'
   | 'contextual-problems'
   | 'rpp-review'
+  | 'constructive-alignment'
   | 'supervision'
   | 'coaching'
   | 'teacher-quadrant'
@@ -155,6 +157,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Telaah Modul Ajar / RPP',
       icon: FileCheck2,
       badge: '21 Butir'
+    },
+    {
+      id: 'constructive-alignment' as NavTab,
+      label: 'Triangulasi CP-TP-ATP',
+      icon: GitCompareArrows,
+      badge: '5 Lampiran'
     },
     {
       id: 'supervision' as NavTab,

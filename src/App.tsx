@@ -41,6 +41,7 @@ import { MoralFeedbackView } from './components/MoralFeedbackView';
 import { PublicMoralFeedbackModal } from './components/PublicMoralFeedbackModal';
 import { SynthesisContributionView } from './components/SynthesisContributionView';
 import { RppReviewView } from './components/RppReviewView';
+import { ConstructiveAlignmentView } from './components/ConstructiveAlignmentView';
 import {
   AppSettings,
   SupervisionRecord,
@@ -61,7 +62,8 @@ import {
   QuickWinsRecord,
   MoralFeedbackRecord,
   SynthesisContributionRecord,
-  RppReviewRecord
+  RppReviewRecord,
+  ConstructiveAlignmentRecord
 } from './types/inspiro';
 import {
   addTeacher,
@@ -132,7 +134,11 @@ import {
   getRppReviewRecords,
   saveRppReviewRecord,
   saveRppReviewRecords,
-  deleteRppReviewRecord
+  deleteRppReviewRecord,
+  getConstructiveAlignmentRecords,
+  saveConstructiveAlignmentRecord,
+  saveConstructiveAlignmentRecords,
+  deleteConstructiveAlignmentRecord
 } from './utils/storage';
 import {
   auth,
@@ -164,6 +170,9 @@ import {
   syncRppReviewToCloud,
   deleteRppReviewFromCloud,
   fetchCloudRppReviews,
+  syncConstructiveAlignmentToCloud,
+  deleteConstructiveAlignmentFromCloud,
+  fetchCloudConstructiveAlignments,
   UserRoleProfile
 } from './services/firebase';
 
@@ -197,6 +206,9 @@ export default function App() {
     getSynthesisContributionRecords()
   );
   const [rppReviews, setRppReviews] = useState<RppReviewRecord[]>(() => getRppReviewRecords());
+  const [constructiveAlignments, setConstructiveAlignments] = useState<ConstructiveAlignmentRecord[]>(() =>
+    getConstructiveAlignmentRecords()
+  );
   const [selectedSwotPrincipalId, setSelectedSwotPrincipalId] = useState<string | undefined>(undefined);
   const [settings, setSettings] = useState<AppSettings>(getSettings());
 
@@ -261,6 +273,7 @@ export default function App() {
     setMoralFeedbacks(getMoralFeedbackRecords());
     setSynthesisRecords(getSynthesisContributionRecords());
     setRppReviews(getRppReviewRecords());
+    setConstructiveAlignments(getConstructiveAlignmentRecords());
     setSettings(getSettings());
   }, []);
 
@@ -403,6 +416,19 @@ export default function App() {
           cloudRppReviews.forEach((r) => map.set(r.id, r));
           const merged = Array.from(map.values());
           saveRppReviewRecords(merged);
+          return merged;
+        });
+      }
+
+      // 11. Sync Constructive Alignment & Triangulation Records from Cloud
+      const cloudConstructiveAlignments = await fetchCloudConstructiveAlignments();
+      if (cloudConstructiveAlignments && cloudConstructiveAlignments.length > 0) {
+        setConstructiveAlignments((prev) => {
+          const map = new Map<string, ConstructiveAlignmentRecord>();
+          prev.forEach((r) => map.set(r.id, r));
+          cloudConstructiveAlignments.forEach((r) => map.set(r.id, r));
+          const merged = Array.from(map.values());
+          saveConstructiveAlignmentRecords(merged);
           return merged;
         });
       }
@@ -879,6 +905,32 @@ export default function App() {
     });
   };
 
+  // Handlers: Triangulasi Data & Constructive Alignment (5 Lampiran)
+  const handleSaveConstructiveAlignment = async (record: ConstructiveAlignmentRecord) => {
+    saveConstructiveAlignmentRecord(record);
+    refreshData();
+    await syncConstructiveAlignmentToCloud(record).catch((err) =>
+      console.warn('Cloud sync constructive alignment:', err)
+    );
+  };
+
+  const handleDeleteConstructiveAlignment = (id: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: 'Hapus Instrumen Triangulasi?',
+      message: 'Apakah Anda yakin ingin menghapus dokumen Triangulasi Data & Constructive Alignment ini dari arsip dan Cloud?',
+      onConfirm: () => {
+        deleteConstructiveAlignmentRecord(id);
+        deleteConstructiveAlignmentFromCloud(id).catch((err) =>
+          console.warn('Cloud delete constructive alignment:', err)
+        );
+        refreshData();
+        setConfirmModal(null);
+        showToast('Dokumen Dihapus', 'Instrumen Triangulasi CP-TP-ATP berhasil dihapus.', 'info');
+      }
+    });
+  };
+
   // Active Record for detail view
   const activeRecord =
     supervisions.find((s) => s.id === selectedSupervisionId) || supervisions[0];
@@ -1197,6 +1249,18 @@ export default function App() {
                   settings={settings}
                   onSaveRecord={handleSaveRppReview}
                   onDeleteRecord={handleDeleteRppReview}
+                  showToast={showToast}
+                />
+              )}
+
+              {/* Tab: Triangulasi Data & Constructive Alignment (5 Lampiran) */}
+              {currentTab === 'constructive-alignment' && (
+                <ConstructiveAlignmentView
+                  records={constructiveAlignments}
+                  teachers={teachers}
+                  settings={settings}
+                  onSaveRecord={handleSaveConstructiveAlignment}
+                  onDeleteRecord={handleDeleteConstructiveAlignment}
                   showToast={showToast}
                 />
               )}

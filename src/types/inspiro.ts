@@ -3019,4 +3019,484 @@ export interface RppReviewRecord {
   updatedAt: string;
 }
 
+// =========================================================================
+// TRIANGULASI DATA & ANALISIS CONSTRUCTIVE ALIGNMENT (CP-TP-ATP-MATERI ESENSIAL)
+// 5 Lampiran Lengkap Instrumen Penelitian & Supervisi Pembelajaran Mendalam
+// =========================================================================
+
+export type DocAlignmentScore = 1 | 2 | 3;
+export type DeepLearningObsScore = 0 | 1 | 2;
+export type ExpertValidationScore = 1 | 2 | 3 | 4;
+export type ExpertValidationConclusion =
+  | 'Layak digunakan tanpa revisi'
+  | 'Layak digunakan dengan revisi sesuai saran'
+  | 'Tidak layak digunakan';
+
+export interface TriangulationFocusDef {
+  no: number;
+  focusTitle: string;
+  aspect: string;
+  operationalIndicators: string[];
+  docCodes: string[];
+  obsCodes: string[];
+  teacherInterviewCodes: string[];
+  principalInterviewCodes: string[];
+  codeSummary: string;
+}
+
+export const CONSTRUCTIVE_ALIGNMENT_TITLE =
+  'Analisis Constructive Alignment Capaian Pembelajaran, Tujuan Pembelajaran, Alur Tujuan Pembelajaran, dan Materi Esensial dalam Mewujudkan Pembelajaran Mendalam di Sekolah Dasar';
+
+export const TRIANGULATION_BLUEPRINT: TriangulationFocusDef[] = [
+  {
+    no: 1,
+    focusTitle: 'Keselarasan Perumusan TP dan ATP terhadap CP',
+    aspect: 'Penurunan CP ke TP & Pengurutan ATP',
+    operationalIndicators: [
+      'Kelengkapan pemetaan elemen CP',
+      'Ketepatan kompetensi & konten TP',
+      'Logika pengurutan ATP (prasyarat/progresif)',
+      'Proporsi alokasi waktu eksplorasi',
+      'Kontekstualisasi ATP sesuai karakteristik siswa'
+    ],
+    docCodes: ['D.1', 'D.2', 'D.3', 'D.4', 'D.5'],
+    obsCodes: ['O.2'],
+    teacherInterviewCodes: ['W.G1', 'W.G2'],
+    principalInterviewCodes: ['W.KS1'],
+    codeSummary: 'Dokumen: D.1, D.2, D.3, D.4, D.5 | Observasi: O.2 | Wawancara: W.G1, W.G2, W.KS1'
+  },
+  {
+    no: 2,
+    focusTitle: 'Ketepatan Seleksi Materi Esensial & Keselarasan Asesmen',
+    aspect: 'Reduksi Didaktik & Validitas Evaluasi',
+    operationalIndicators: [
+      'Fokus pada konsep inti (big ideas)',
+      'Pemangkasan materi hafalan/non-esensial',
+      'Kesesuaian level kognitif asesmen dengan TP'
+    ],
+    docCodes: ['D.6', 'D.7', 'D.8'],
+    obsCodes: ['O.1', 'O.5'],
+    teacherInterviewCodes: ['W.G3', 'W.G5'],
+    principalInterviewCodes: ['W.KS2'],
+    codeSummary: 'Dokumen: D.6, D.7, D.8 | Observasi: O.1, O.5 | Wawancara: W.G3, W.G5, W.KS2'
+  },
+  {
+    no: 3,
+    focusTitle: 'Perwujudan Pembelajaran Mendalam (Deep Learning) & Faktor Pendukung/Penghambat',
+    aspect: 'Praktik Kelas Berkesadaran, Bermakna, & Menggembirakan',
+    operationalIndicators: [
+      'Aktivasi pengetahuan prasyarat',
+      'Eksplorasi & penalaran tingkat tinggi',
+      'Koneksi antarkonsep & konteks nyata',
+      'Asesmen formatif & umpan balik',
+      'Refleksi kesadaran belajar siswa'
+    ],
+    docCodes: [],
+    obsCodes: ['O.1', 'O.2', 'O.3', 'O.4', 'O.5', 'O.6'],
+    teacherInterviewCodes: ['W.G1', 'W.G2', 'W.G3', 'W.G4', 'W.G5'],
+    principalInterviewCodes: ['W.KS1', 'W.KS2', 'W.KS3'],
+    codeSummary: 'Observasi: O.1 – O.6 | Wawancara: W.G1 – W.G5, W.KS1 – W.KS3'
+  }
+];
+
+export const DOC_ALIGNMENT_CHECKLIST_LABELS: Record<
+  'cp' | 'atp' | 'modulAjar' | 'bahanAjar' | 'asesmen',
+  string
+> = {
+  cp: 'Dokumen CP',
+  atp: 'Dokumen ATP',
+  modulAjar: 'Modul Ajar/RPP',
+  bahanAjar: 'Bahan Ajar',
+  asesmen: 'Kisi-kisi & Soal Asesmen'
+};
+
+export interface DocAlignmentItemDef {
+  code: 'D.1' | 'D.2' | 'D.3' | 'D.4' | 'D.5' | 'D.6' | 'D.7' | 'D.8';
+  title: string;
+  indicator: string;
+  criteria3: string;
+  criteria2: string;
+  criteria1: string;
+}
+
+export const DOCUMENT_ALIGNMENT_ITEMS: DocAlignmentItemDef[] = [
+  {
+    code: 'D.1',
+    title: 'Pemetaan Elemen CP',
+    indicator: 'Seluruh elemen kompetensi pada CP fase terpetakan ke dalam TP.',
+    criteria3: 'Semua elemen terpetakan utuh.',
+    criteria2: 'Sebagian elemen terpetakan.',
+    criteria1: 'Banyak elemen CP terlewat.'
+  },
+  {
+    code: 'D.2',
+    title: 'Ketepatan Rumusan TP',
+    indicator: 'TP memuat kompetensi (kata kerja terukur) + lingkup materi sesuai CP.',
+    criteria3: 'Kompetensi & konten setara CP.',
+    criteria2: 'Kata kerja terlalu umum/kabur.',
+    criteria1: 'Tidak mencerminkan tuntutan CP.'
+  },
+  {
+    code: 'D.3',
+    title: 'Logika Urutan ATP',
+    indicator: 'TP disusun berurutan (sederhana ke kompleks / prasyarat ke lanjutan).',
+    criteria3: 'Alur sangat logis & sistematis.',
+    criteria2: 'Alur cukup runtut tapi ada loncatan.',
+    criteria1: 'Urutan acak / sekadar ikut bab buku.'
+  },
+  {
+    code: 'D.4',
+    title: 'Proporsi Alokasi Waktu',
+    indicator: 'Pembagian JP memberi ruang cukup untuk pendalaman konsep.',
+    criteria3: 'JP proporsional untuk eksplorasi.',
+    criteria2: 'JP padat namun masih realistis.',
+    criteria1: 'JP tidak realistis / mengejar target bab.'
+  },
+  {
+    code: 'D.5',
+    title: 'Kontekstualisasi ATP',
+    indicator: 'Terdapat bukti penyesuaian ATP dengan karakteristik murid/sekolah.',
+    criteria3: 'Terlihat adaptasi lokal yang jelas.',
+    criteria2: 'Modifikasi minimal pada redaksi.',
+    criteria1: 'Salinan utuh dari platform digital.'
+  },
+  {
+    code: 'D.6',
+    title: 'Fokus Konsep Inti (Materi Esensial)',
+    indicator: 'Bahan ajar berfokus pada konsep prasyarat utama (big ideas).',
+    criteria3: 'Materi mengerucut pada konsep inti.',
+    criteria2: 'Konsep inti ada tapi bercampur pengayaan.',
+    criteria1: 'Materi didominasi hafalan/definisi.'
+  },
+  {
+    code: 'D.7',
+    title: 'Reduksi Materi Non-Esensial',
+    indicator: 'Guru memangkas materi periferal agar beban kognitif terjaga.',
+    criteria3: 'Terlihat pemangkasan materi berlebih.',
+    criteria2: 'Pemangkasan dilakukan sebagian kecil.',
+    criteria1: 'Semua isi buku teks dimasukkan utuh.'
+  },
+  {
+    code: 'D.8',
+    title: 'Keselarasan Asesmen',
+    indicator: 'Instrumen asesmen mengukur level kognitif yang setara dengan TP.',
+    criteria3: 'Soal/rubrik sesuai level kognitif TP.',
+    criteria2: 'Sebagian soal turun ke level hafalan.',
+    criteria1: 'Asesmen tidak nyambung dengan TP.'
+  }
+];
+
+export interface DeepLearningObsItemDef {
+  code: 'O.1' | 'O.2' | 'O.3' | 'O.4' | 'O.5' | 'O.6';
+  dimension: string;
+  indicator: string;
+}
+
+export const DEEP_LEARNING_OBS_ITEMS: DeepLearningObsItemDef[] = [
+  {
+    code: 'O.1',
+    dimension: 'Fokus Materi Esensial',
+    indicator:
+      'Alokasi waktu kelas terpusat pada pendalaman konsep kunci; siswa tidak habis waktu menyalin catatan panjang dari papan/buku.'
+  },
+  {
+    code: 'O.2',
+    dimension: 'Aktivasi Pengetahuan Awal',
+    indicator:
+      'Guru mengaitkan konsep baru dengan materi prasyarat (sesuai urutan ATP) dan pengalaman konkret siswa.'
+  },
+  {
+    code: 'O.3',
+    dimension: 'Eksplorasi & Penalaran Kritis',
+    indicator:
+      'Siswa diajak menyelidiki, membandingkan, berdiskusi, atau memecahkan masalah (bukan sekadar mendengar ceramah).'
+  },
+  {
+    code: 'O.4',
+    dimension: 'Koneksi Antarkonsep',
+    indicator:
+      'Guru memfasilitasi siswa menghubungkan konsep yang dipelajari dengan fenomena kehidupan nyata atau mata pelajaran lain.'
+  },
+  {
+    code: 'O.5',
+    dimension: 'Asesmen Formatif Berjalan',
+    indicator:
+      'Guru memeriksa pemahaman siswa di tengah proses belajar dan memberikan umpan balik konstruktif sebelum berpindah materi.'
+  },
+  {
+    code: 'O.6',
+    dimension: 'Refleksi Kesadaran Belajar',
+    indicator:
+      'Di akhir pembelajaran, siswa menyimpulkan makna materi dan merefleksikan pemahaman serta kesulitan belajarnya.'
+  }
+];
+
+export interface InterviewItemDef {
+  code: string;
+  topic: string;
+  question: string;
+  note?: string;
+}
+
+export const TEACHER_INTERVIEW_ITEMS: InterviewItemDef[] = [
+  {
+    code: 'W.G1',
+    topic: 'Analisis CP menjadi TP',
+    question:
+      'Bagaimana langkah Bapak/Ibu saat pertama kali membaca CP di awal tahun ajaran sebelum menurunkannya menjadi TP? Bagian mana yang paling menantang untuk diterjemahkan?'
+  },
+  {
+    code: 'W.G2',
+    topic: 'Penyusunan & Kontekstualisasi ATP',
+    question:
+      'Apakah ATP yang digunakan saat ini disusun mandiri, melalui KKG/Kombel, atau diunduh dari platform digital? Bagian mana yang Bapak/Ibu sesuaikan dengan kondisi murid di kelas ini?'
+  },
+  {
+    code: 'W.G3',
+    topic: 'Kriteria Seleksi Materi Esensial',
+    question:
+      'Buku paket memuat banyak sekali materi dan subbab. Bagaimana cara Bapak/Ibu menentukan mana materi esensial yang wajib diajarkan mendalam dan mana yang bisa dipangkas?'
+  },
+  {
+    code: 'W.G4',
+    topic: 'Keselarasan Perencanaan & Praktik Kelas',
+    note: 'Disesuaikan dengan hasil observasi',
+    question:
+      'Saat pembelajaran tadi, terlihat bagian [sebutkan temuan observasi] cukup menyita waktu. Faktor apa yang membuat pelaksanaan di kelas berjalan seperti itu dibandingkan rencana di ATP?'
+  },
+  {
+    code: 'W.G5',
+    topic: 'Keselarasan Asesmen',
+    note: 'Disesuaikan dengan analisis soal',
+    question:
+      'Bagaimana cara Bapak/Ibu memastikan soal ulangan atau asesmen harian benar-benar mengukur TP yang sudah dirancang, serta sejauh mana soal ujian bersama (gugus/kecamatan) memengaruhi pilihan materi Bapak/Ibu?'
+  }
+];
+
+export const PRINCIPAL_INTERVIEW_ITEMS: InterviewItemDef[] = [
+  {
+    code: 'W.KS1',
+    topic: 'Kebijakan Penjaminan Mutu Perangkat',
+    question:
+      'Bagaimana mekanisme sekolah dalam memeriksa keselarasan antara CP, TP, ATP, dan materi esensial sebelum guru mulai mengajar di awal semester?'
+  },
+  {
+    code: 'W.KS2',
+    topic: 'Peran Komunitas Belajar (Kombel/KKG)',
+    question:
+      'Sejauh mana forum Kombel di sekolah dimanfaatkan untuk membedah CP dan menyepakati materi esensial antarguru fase?'
+  },
+  {
+    code: 'W.KS3',
+    topic: 'Kendala Transformasi Pembelajaran Mendalam',
+    question:
+      'Menurut hasil supervisi Bapak/Ibu, apa hambatan utama guru untuk beralih dari pola mengejar ketuntasan bab buku teks menuju pembelajaran mendalam?'
+  }
+];
+
+export interface ExpertValidationItemDef {
+  id: number;
+  aspect: string;
+  indicator: string;
+}
+
+export const EXPERT_VALIDATION_ITEMS: ExpertValidationItemDef[] = [
+  {
+    id: 1,
+    aspect: 'Validitas Isi (Content Validity)',
+    indicator:
+      'Kesesuaian indikator instrumen dengan konsep Constructive Alignment, Kurikulum Merdeka (CP–TP–ATP–Materi Esensial), dan Pembelajaran Mendalam.'
+  },
+  {
+    id: 2,
+    aspect: 'Validitas Konstruk',
+    indicator:
+      'Keterpaduan dan keterkaitan antara instrumen analisis dokumen, lembar observasi, dan pedoman wawancara (triangulasi teknik & sumber).'
+  },
+  {
+    id: 3,
+    aspect: 'Kejelasan Rubrik & Pengukuran',
+    indicator:
+      'Kejelasan kriteria penskoran (skala 1–3 pada dokumen dan 0–2 pada observasi) sehingga meminimalkan subjektivitas penilai.'
+  },
+  {
+    id: 4,
+    aspect: 'Kebahasaan & Keterbacaan',
+    indicator:
+      'Rumusan kalimat pertanyaan wawancara dan pernyataan indikator jelas, baku, komunikatif, serta tidak menimbulkan makna ganda.'
+  }
+];
+
+export const CA_DOC_MAX_SCORE = 24;
+export const CA_OBS_MAX_SCORE = 12;
+export const CA_VALIDATION_MAX_SCORE = 16;
+
+export interface ConstructiveAlignmentRecord {
+  id: string;
+  teacherId?: string;
+  // Lampiran 2: Identitas Dokumen
+  satuanPendidikan: string;
+  kodeInforman: string;
+  namaGuru: string;
+  faseKelasMapel: string;
+  tanggalAnalisis: string;
+  kelengkapanBerkas: {
+    cp: boolean;
+    atp: boolean;
+    modulAjar: boolean;
+    bahanAjar: boolean;
+    asesmen: boolean;
+  };
+  docScores: Record<string, DocAlignmentScore>;
+  docNotes: Record<string, string>;
+  docTotalScore: number;
+  docPercentage: number;
+
+  // Lampiran 3: Observasi Pembelajaran Mendalam
+  obsSekolahKelasFase: string;
+  obsKodeGuruMapel: string;
+  obsTopikMateri: string;
+  obsHariTanggalJam: string;
+  obsScores: Record<string, DeepLearningObsScore>;
+  obsNotes: Record<string, string>;
+  obsTotalScore: number;
+  obsPercentage: number;
+
+  // Lampiran 4: Wawancara Mendalam (Guru & Kepala Sekolah)
+  teacherInterviewAnswers: Record<string, string>;
+  principalInterviewAnswers: Record<string, string>;
+  interviewSummaryNote: string;
+
+  // Lampiran 5: Validasi Ahli (Expert Judgment)
+  validationScores: Record<number, ExpertValidationScore>;
+  validationNotes: string;
+  validationConclusion: ExpertValidationConclusion;
+  validationCityDate: string;
+  validatorName: string;
+  validatorNipNidn: string;
+
+  // Triangulasi & Status
+  triangulationSynthesis: string;
+  status: 'draft' | 'selesai';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function calculateConstructiveAlignmentMetrics(record: {
+  docScores: Record<string, DocAlignmentScore | undefined>;
+  obsScores: Record<string, DeepLearningObsScore | undefined>;
+  teacherInterviewAnswers: Record<string, string | undefined>;
+  principalInterviewAnswers: Record<string, string | undefined>;
+  validationScores: Record<number, ExpertValidationScore | undefined>;
+}) {
+  let docTotal = 0;
+  let docAnswered = 0;
+  DOCUMENT_ALIGNMENT_ITEMS.forEach((item) => {
+    const sc = record.docScores[item.code];
+    if (sc === 1 || sc === 2 || sc === 3) {
+      docTotal += sc;
+      docAnswered += 1;
+    }
+  });
+  const docPercentage = Math.round((docTotal / CA_DOC_MAX_SCORE) * 1000) / 10;
+
+  let obsTotal = 0;
+  let obsAnswered = 0;
+  DEEP_LEARNING_OBS_ITEMS.forEach((item) => {
+    const sc = record.obsScores[item.code];
+    if (sc === 0 || sc === 1 || sc === 2) {
+      obsTotal += sc;
+      obsAnswered += 1;
+    }
+  });
+  const obsPercentage = Math.round((obsTotal / CA_OBS_MAX_SCORE) * 1000) / 10;
+
+  let valTotal = 0;
+  let valAnswered = 0;
+  EXPERT_VALIDATION_ITEMS.forEach((item) => {
+    const sc = record.validationScores[item.id];
+    if (sc === 1 || sc === 2 || sc === 3 || sc === 4) {
+      valTotal += sc;
+      valAnswered += 1;
+    }
+  });
+  const valPercentage = Math.round((valTotal / CA_VALIDATION_MAX_SCORE) * 1000) / 10;
+
+  const teacherInterviewAnswered = TEACHER_INTERVIEW_ITEMS.filter(
+    (i) => (record.teacherInterviewAnswers[i.code] || '').trim().length > 0
+  ).length;
+  const principalInterviewAnswered = PRINCIPAL_INTERVIEW_ITEMS.filter(
+    (i) => (record.principalInterviewAnswers[i.code] || '').trim().length > 0
+  ).length;
+
+  const gapDocVsObs = Math.round((docPercentage - obsPercentage) * 10) / 10;
+
+  const focusMetrics = TRIANGULATION_BLUEPRINT.map((f) => {
+    const fDocTotal = f.docCodes.reduce((acc, c) => acc + (record.docScores[c] || 0), 0);
+    const fDocMax = f.docCodes.length * 3;
+    const fDocPct = fDocMax > 0 ? Math.round((fDocTotal / fDocMax) * 100) : null;
+
+    const fObsTotal = f.obsCodes.reduce((acc, c) => acc + (record.obsScores[c] || 0), 0);
+    const fObsMax = f.obsCodes.length * 2;
+    const fObsPct = fObsMax > 0 ? Math.round((fObsTotal / fObsMax) * 100) : null;
+
+    const wTotal = f.teacherInterviewCodes.length + f.principalInterviewCodes.length;
+    const wFilled =
+      f.teacherInterviewCodes.filter((c) => (record.teacherInterviewAnswers[c] || '').trim().length > 0).length +
+      f.principalInterviewCodes.filter((c) => (record.principalInterviewAnswers[c] || '').trim().length > 0).length;
+
+    const diff = fDocPct !== null && fObsPct !== null ? Math.abs(fDocPct - fObsPct) : null;
+    let statusLabel: 'Selaras Kuat' | 'Selaras Sebagian' | 'Kesenjangan' | 'Belum Lengkap' = 'Belum Lengkap';
+    if (fObsPct !== null && (fDocPct !== null || f.docCodes.length === 0)) {
+      if (diff !== null && diff > 25) statusLabel = 'Kesenjangan';
+      else if ((fDocPct === null || fDocPct >= 80) && fObsPct >= 75) statusLabel = 'Selaras Kuat';
+      else if ((fDocPct === null || fDocPct >= 60) && fObsPct >= 50) statusLabel = 'Selaras Sebagian';
+      else statusLabel = 'Kesenjangan';
+    }
+
+    return {
+      no: f.no,
+      focusTitle: f.focusTitle,
+      docPct: fDocPct,
+      obsPct: fObsPct,
+      interviewFilled: wFilled,
+      interviewTotal: wTotal,
+      statusLabel
+    };
+  });
+
+  const overallAlignmentIndex =
+    docAnswered > 0 && obsAnswered > 0
+      ? Math.round(((docPercentage + obsPercentage) / 2) * 10) / 10
+      : docAnswered > 0
+      ? docPercentage
+      : obsPercentage;
+
+  const overallCategory =
+    overallAlignmentIndex >= 85
+      ? 'Sangat Selaras'
+      : overallAlignmentIndex >= 67
+      ? 'Selaras Sebagian'
+      : 'Tidak Selaras / Perlu Penguatan';
+
+  return {
+    docTotal,
+    docAnswered,
+    docPercentage,
+    obsTotal,
+    obsAnswered,
+    obsPercentage,
+    valTotal,
+    valAnswered,
+    valPercentage,
+    teacherInterviewAnswered,
+    principalInterviewAnswered,
+    gapDocVsObs,
+    focusMetrics,
+    overallAlignmentIndex,
+    overallCategory
+  };
+}
+
+
 

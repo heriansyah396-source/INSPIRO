@@ -146,6 +146,30 @@ service cloud.firestore {
       allow delete: if isValidId(reviewId);
     }
 
+    function isValidConstructiveAlignment(data) {
+      return data.keys().hasAll([
+          'id', 'satuanPendidikan', 'namaGuru', 'faseKelasMapel',
+          'tanggalAnalisis', 'docTotalScore', 'docPercentage',
+          'obsTotalScore', 'obsPercentage', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.satuanPendidikan is string && data.satuanPendidikan.size() <= 200
+        && data.namaGuru is string && data.namaGuru.size() > 0 && data.namaGuru.size() <= 150
+        && data.faseKelasMapel is string && data.faseKelasMapel.size() <= 180
+        && data.tanggalAnalisis is string && data.tanggalAnalisis.size() <= 40
+        && data.docTotalScore is number && data.docTotalScore >= 0 && data.docTotalScore <= 24
+        && data.docPercentage is number && data.docPercentage >= 0 && data.docPercentage <= 100
+        && data.obsTotalScore is number && data.obsTotalScore >= 0 && data.obsTotalScore <= 12
+        && data.obsPercentage is number && data.obsPercentage >= 0 && data.obsPercentage <= 100
+        && data.status in ['draft', 'selesai'];
+    }
+
+    // Triangulasi Data & Constructive Alignment (CP-TP-ATP-Materi Esensial)
+    match /constructive_alignments/{recordId} {
+      allow read: if true;
+      allow create, update: if isValidId(recordId) && isValidConstructiveAlignment(request.resource.data);
+      allow delete: if isValidId(recordId);
+    }
+
     // Default deny catch-all for any other path
     match /{document=**} {
       allow read, write: if false;

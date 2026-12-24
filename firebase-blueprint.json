@@ -374,6 +374,36 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["id", "satuanPendidikan", "namaGuru", "mapelFaseKelas", "topikMateri", "tanggalTelaah", "reviewerRole", "reviewerName", "totalScore", "finalScore", "category", "status", "createdAt", "updatedAt"]
+    },
+    "ConstructiveAlignmentEntity": {
+      "title": "ConstructiveAlignmentEntity",
+      "description": "5-lamp research & supervision triangulation dossier for Constructive Alignment (CP-TP-ATP-Materi Esensial) and Deep Learning.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "satuanPendidikan": { "type": "string", "maxLength": 200 },
+        "kodeInforman": { "type": "string", "maxLength": 120 },
+        "namaGuru": { "type": "string", "maxLength": 150 },
+        "faseKelasMapel": { "type": "string", "maxLength": 180 },
+        "tanggalAnalisis": { "type": "string", "maxLength": 40 },
+        "docTotalScore": { "type": "number" },
+        "docPercentage": { "type": "number" },
+        "obsTotalScore": { "type": "number" },
+        "obsPercentage": { "type": "number" },
+        "triangulationSynthesis": { "type": "string", "maxLength": 5000 },
+        "validationConclusion": {
+          "type": "string",
+          "enum": [
+            "Layak digunakan tanpa revisi",
+            "Layak digunakan dengan revisi sesuai saran",
+            "Tidak layak digunakan"
+          ]
+        },
+        "status": { "type": "string", "enum": ["draft", "selesai"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "satuanPendidikan", "namaGuru", "faseKelasMapel", "tanggalAnalisis", "docTotalScore", "docPercentage", "obsTotalScore", "obsPercentage", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -418,6 +448,12 @@
         "$ref": "#/entities/RppReviewEntity"
       },
       "description": "Kurikulum Merdeka Modul Ajar / RPP review instruments."
+    },
+    "/constructive_alignments/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/ConstructiveAlignmentEntity"
+      },
+      "description": "5-lamp Constructive Alignment & Triangulation research instruments."
     }
   }
 }

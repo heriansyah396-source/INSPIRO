@@ -60,6 +60,10 @@ const TAB_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
     title: 'Telaah Modul Ajar / RPP Kurikulum Merdeka',
     subtitle: '21 indikator terintegrasi Pembelajaran Mendalam (Deep Learning) & Keselarasan Konstruktif'
   },
+  'constructive-alignment': {
+    title: 'Triangulasi Data & Constructive Alignment',
+    subtitle: 'Analisis CP, TP, ATP & Materi Esensial dalam Mewujudkan Pembelajaran Mendalam (5 Lampiran)'
+  },
   supervision: {
     title: 'Supervisi Akademik',
     subtitle: 'Instrumen observasi 12 indikator, pra-observasi, dan RTL'

@@ -21,6 +21,7 @@ import { SEED_MANAGERIAL_EVALUATIONS } from '../data/seedManagerialEvaluations';
 import { SEED_MORAL_FEEDBACK_RECORDS } from '../data/seedMoralFeedback';
 import { SEED_SYNTHESIS_CONTRIBUTION_RECORDS } from '../data/seedSynthesisContribution';
 import { SEED_RPP_REVIEW_RECORDS } from '../data/seedRppReview';
+import { SEED_CONSTRUCTIVE_ALIGNMENT_RECORDS } from '../data/seedConstructiveAlignment';
 import { DEFAULT_SIDRAP_LOGO, DEFAULT_TUTWURI_LOGO } from '../data/defaultLogos';
 import {
   AppSettings,
@@ -57,7 +58,18 @@ import {
   RppReviewRecord,
   RPP_REVIEW_SECTIONS,
   RPP_REVIEW_INDICATORS,
-  RPP_REVIEW_MAX_SCORE
+  RPP_REVIEW_MAX_SCORE,
+  ConstructiveAlignmentRecord,
+  CONSTRUCTIVE_ALIGNMENT_TITLE,
+  TRIANGULATION_BLUEPRINT,
+  DOCUMENT_ALIGNMENT_ITEMS,
+  DEEP_LEARNING_OBS_ITEMS,
+  TEACHER_INTERVIEW_ITEMS,
+  PRINCIPAL_INTERVIEW_ITEMS,
+  EXPERT_VALIDATION_ITEMS,
+  DOC_ALIGNMENT_CHECKLIST_LABELS,
+  CA_DOC_MAX_SCORE,
+  CA_OBS_MAX_SCORE
 } from '../types/inspiro';
 
 const TEACHERS_KEY = 'inspiro_teachers';
@@ -80,6 +92,7 @@ const PRINCIPAL_MATURITY_RECORDS_KEY = 'inspiro_principal_maturity_records';
 const MORAL_FEEDBACK_KEY = 'inspiro_moral_feedback_records_v1';
 const SYNTHESIS_CONTRIBUTION_KEY = 'inspiro_synthesis_contribution_records_v1';
 const RPP_REVIEW_KEY = 'inspiro_rpp_review_records_v1';
+const CONSTRUCTIVE_ALIGNMENT_KEY = 'inspiro_constructive_alignment_records_v1';
 
 // Helper to safely parse JSON from localStorage
 function safeParse<T>(key: string, fallback: T): T {
@@ -3739,5 +3752,313 @@ export function exportRppReviewToWord(record: RppReviewRecord, settings: AppSett
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+// =========================================================================
+// TRIANGULASI DATA & ANALISIS CONSTRUCTIVE ALIGNMENT (5 LAMPIRAN LENGKAP)
+// =========================================================================
+
+export function getConstructiveAlignmentRecords(): ConstructiveAlignmentRecord[] {
+  const stored = safeParse<ConstructiveAlignmentRecord[]>(CONSTRUCTIVE_ALIGNMENT_KEY, []);
+  if (stored.length === 0) {
+    saveConstructiveAlignmentRecords(SEED_CONSTRUCTIVE_ALIGNMENT_RECORDS);
+    return SEED_CONSTRUCTIVE_ALIGNMENT_RECORDS;
+  }
+  return stored;
+}
+
+export function saveConstructiveAlignmentRecords(records: ConstructiveAlignmentRecord[]): void {
+  try {
+    localStorage.setItem(CONSTRUCTIVE_ALIGNMENT_KEY, JSON.stringify(records));
+  } catch (e) {
+    console.error('Error saving constructive alignment records:', e);
+  }
+}
+
+export function saveConstructiveAlignmentRecord(record: ConstructiveAlignmentRecord): void {
+  const current = getConstructiveAlignmentRecords();
+  const idx = current.findIndex((r) => r.id === record.id);
+  const now = new Date().toISOString();
+  let updated: ConstructiveAlignmentRecord[];
+  if (idx >= 0) {
+    updated = [...current];
+    updated[idx] = { ...record, updatedAt: now };
+  } else {
+    updated = [{ ...record, createdAt: record.createdAt || now, updatedAt: now }, ...current];
+  }
+  saveConstructiveAlignmentRecords(updated);
+}
+
+export function deleteConstructiveAlignmentRecord(id: string): boolean {
+  const current = getConstructiveAlignmentRecords();
+  const filtered = current.filter((r) => r.id !== id);
+  if (filtered.length === current.length) return false;
+  saveConstructiveAlignmentRecords(filtered);
+  return true;
+}
+
+export function exportConstructiveAlignmentToWord(
+  record: ConstructiveAlignmentRecord,
+  settings: AppSettings
+): void {
+  const agency = settings.governmentAgency || 'PEMERINTAH KABUPATEN SIDENRENG RAPPANG';
+  const logoLeft = settings.logoUrl || DEFAULT_SIDRAP_LOGO;
+  const logoRight = settings.logoRightUrl || DEFAULT_TUTWURI_LOGO;
+
+  const esc = (str?: string) =>
+    (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const checklistText = (Object.keys(DOC_ALIGNMENT_CHECKLIST_LABELS) as Array<keyof typeof DOC_ALIGNMENT_CHECKLIST_LABELS>)
+    .map((k) => `${record.kelengkapanBerkas[k] ? '[&#10003;]' : '[&nbsp;]'} ${DOC_ALIGNMENT_CHECKLIST_LABELS[k]}`)
+    .join(' &nbsp;&nbsp; ');
+
+  const lamp1Rows = TRIANGULATION_BLUEPRINT.map(
+    (f) => `
+      <tr>
+        <td style="border:1px solid #334155; padding:5px; text-align:center; vertical-align:top;">${f.no}</td>
+        <td style="border:1px solid #334155; padding:5px; vertical-align:top;"><strong>${esc(f.focusTitle)}</strong></td>
+        <td style="border:1px solid #334155; padding:5px; vertical-align:top;">${esc(f.aspect)}</td>
+        <td style="border:1px solid #334155; padding:5px; vertical-align:top;">
+          ${f.operationalIndicators.map((ind, idx) => `${idx + 1}. ${esc(ind)}`).join('<br/>')}
+        </td>
+        <td style="border:1px solid #334155; padding:5px; vertical-align:top; font-size:8.5pt;">${esc(f.codeSummary)}</td>
+      </tr>
+    `
+  ).join('');
+
+  const lamp2Rows = DOCUMENT_ALIGNMENT_ITEMS.map((item) => {
+    const sc = record.docScores[item.code];
+    const nt = record.docNotes[item.code] || '';
+    return `
+      <tr>
+        <td style="border:1px solid #334155; padding:5px; text-align:center; font-weight:bold; vertical-align:top;">${item.code}</td>
+        <td style="border:1px solid #334155; padding:5px; vertical-align:top;"><strong>${esc(item.title)}:</strong> ${esc(item.indicator)}</td>
+        <td style="border:1px solid #334155; padding:5px; vertical-align:top; font-size:8pt;">
+          3: ${esc(item.criteria3)}<br/>2: ${esc(item.criteria2)}<br/>1: ${esc(item.criteria1)}
+        </td>
+        <td style="border:1px solid #334155; padding:5px; text-align:center; font-weight:bold; font-size:10pt;">${sc ?? '-'}</td>
+        <td style="border:1px solid #334155; padding:5px; vertical-align:top; font-size:8.5pt;">${esc(nt)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const lamp3Rows = DEEP_LEARNING_OBS_ITEMS.map((item) => {
+    const sc = record.obsScores[item.code];
+    const nt = record.obsNotes[item.code] || '';
+    return `
+      <tr>
+        <td style="border:1px solid #334155; padding:5px; text-align:center; font-weight:bold; vertical-align:top;">${item.code}</td>
+        <td style="border:1px solid #334155; padding:5px; vertical-align:top;"><strong>${esc(item.dimension)}</strong></td>
+        <td style="border:1px solid #334155; padding:5px; vertical-align:top;">${esc(item.indicator)}</td>
+        <td style="border:1px solid #334155; padding:5px; text-align:center; font-weight:bold; font-size:10pt;">${sc ?? '-'}</td>
+        <td style="border:1px solid #334155; padding:5px; vertical-align:top; font-size:8.5pt;">${esc(nt)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const lamp4Teacher = TEACHER_INTERVIEW_ITEMS.map(
+    (q, idx) => `
+      <div style="margin-bottom:8px; page-break-inside:avoid;">
+        <p style="margin:0 0 2px 0;"><strong>${idx + 1}. [${q.code}] ${esc(q.topic)}</strong>${q.note ? ` <em>(${esc(q.note)})</em>` : ''}: &ldquo;${esc(q.question)}&rdquo;</p>
+        <div style="border:1px solid #94a3b8; background:#f8fafc; padding:6px; min-height:28px; font-size:9pt;">${esc(record.teacherInterviewAnswers[q.code] || '-')}</div>
+      </div>
+    `
+  ).join('');
+
+  const lamp4Principal = PRINCIPAL_INTERVIEW_ITEMS.map(
+    (q, idx) => `
+      <div style="margin-bottom:8px; page-break-inside:avoid;">
+        <p style="margin:0 0 2px 0;"><strong>${idx + 1}. [${q.code}] ${esc(q.topic)}:</strong> &ldquo;${esc(q.question)}&rdquo;</p>
+        <div style="border:1px solid #94a3b8; background:#f8fafc; padding:6px; min-height:28px; font-size:9pt;">${esc(record.principalInterviewAnswers[q.code] || '-')}</div>
+      </div>
+    `
+  ).join('');
+
+  const lamp5Rows = EXPERT_VALIDATION_ITEMS.map((item) => {
+    const sc = record.validationScores[item.id];
+    return `
+      <tr>
+        <td style="border:1px solid #334155; padding:5px; text-align:center; vertical-align:top;">${item.id}</td>
+        <td style="border:1px solid #334155; padding:5px; vertical-align:top;"><strong>${esc(item.aspect)}</strong></td>
+        <td style="border:1px solid #334155; padding:5px; vertical-align:top;">${esc(item.indicator)}</td>
+        <td style="border:1px solid #334155; padding:5px; text-align:center;">${sc === 1 ? '&#10003;' : ''}</td>
+        <td style="border:1px solid #334155; padding:5px; text-align:center;">${sc === 2 ? '&#10003;' : ''}</td>
+        <td style="border:1px solid #334155; padding:5px; text-align:center;">${sc === 3 ? '&#10003;' : ''}</td>
+        <td style="border:1px solid #334155; padding:5px; text-align:center;">${sc === 4 ? '&#10003;' : ''}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const html = `
+    <!DOCTYPE html>
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+    <head>
+      <meta charset="utf-8">
+      <title>Instrumen Triangulasi Constructive Alignment - ${esc(record.namaGuru)}</title>
+      <style>
+        body { font-family: 'Calibri', 'Arial', sans-serif; font-size: 9.5pt; line-height: 1.35; color: #0f172a; margin: 18px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        th { background-color: #1e293b; color: #ffffff; border: 1px solid #334155; padding: 5px; font-size: 8.8pt; text-align: left; }
+        h2 { font-size: 11.5pt; text-transform: uppercase; margin: 14px 0 6px 0; border-bottom: 1.5px solid #0f172a; padding-bottom: 2px; }
+        h3 { font-size: 9.8pt; margin: 8px 0 4px 0; }
+        .page-break { page-break-before: always; }
+      </style>
+    </head>
+    <body>
+      <table style="border-bottom:3px double #000000; padding-bottom:8px; margin-bottom:12px;">
+        <tr>
+          <td style="width:70px; text-align:center; border:none;"><img src="${logoLeft}" width="60" height="64" alt="Logo Daerah" /></td>
+          <td style="text-align:center; border:none;">
+            <div style="font-size:10.5pt; font-weight:bold; text-transform:uppercase;">${esc(agency.toUpperCase())}</div>
+            <div style="font-size:12pt; font-weight:bold; text-transform:uppercase;">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>
+            <div style="font-size:9.5pt; font-weight:bold; text-transform:uppercase;">${esc((record.satuanPendidikan || settings.schoolName || '').toUpperCase())}</div>
+          </td>
+          <td style="width:70px; text-align:center; border:none;"><img src="${logoRight}" width="60" height="64" alt="Logo Tut Wuri" /></td>
+        </tr>
+      </table>
+
+      <div style="text-align:center; margin-bottom:12px;">
+        <div style="font-size:11.5pt; font-weight:bold; text-decoration:underline; text-transform:uppercase;">LAMPIRAN INSTRUMEN PENELITIAN &amp; TRIANGULASI DATA</div>
+        <div style="font-size:9.5pt; font-style:italic; margin-top:3px;">${esc(CONSTRUCTIVE_ALIGNMENT_TITLE)}</div>
+      </div>
+
+      <h2>LAMPIRAN 1: KISI-KISI INDUK TRIANGULASI INSTRUMEN PENELITIAN</h2>
+      <table style="font-size:8.6pt;">
+        <thead>
+          <tr>
+            <th style="width:4%; text-align:center;">No</th>
+            <th style="width:24%;">Rumusan Masalah / Fokus Kajian</th>
+            <th style="width:18%;">Aspek yang Diukur</th>
+            <th style="width:31%;">Indikator Operasional</th>
+            <th style="width:23%;">Kode Instrumen &amp; Teknik</th>
+          </tr>
+        </thead>
+        <tbody>${lamp1Rows}</tbody>
+      </table>
+
+      <h2 class="page-break">LAMPIRAN 2: INSTRUMEN ANALISIS DOKUMEN (CONSTRUCTIVE ALIGNMENT MATRIX)</h2>
+      <p style="font-size:9pt; margin:3px 0;">
+        • Nama Satuan Pendidikan: <strong>${esc(record.satuanPendidikan)}</strong> &nbsp;|&nbsp;
+        Kode Informan / Guru Kelas: <strong>${esc(record.kodeInforman || '-')}</strong> (${esc(record.namaGuru)})<br/>
+        • Fase / Kelas / Mata Pelajaran: <strong>${esc(record.faseKelasMapel)}</strong> &nbsp;|&nbsp;
+        Tanggal Analisis: <strong>${esc(record.tanggalAnalisis)}</strong><br/>
+        • Kelengkapan Berkas: ${checklistText}
+      </p>
+      <p style="font-size:8.4pt; color:#334155; margin:4px 0;">
+        <strong>Rubrik Skor:</strong> 3 = Sangat Selaras (Fully Aligned) &middot; 2 = Selaras Sebagian (Partially Aligned) &middot; 1 = Tidak Selaras (Misaligned)
+      </p>
+      <table style="font-size:8.6pt;">
+        <thead>
+          <tr>
+            <th style="width:6%; text-align:center;">Kode</th>
+            <th style="width:32%;">Aspek &amp; Indikator Penilaian</th>
+            <th style="width:28%;">Deskripsi Kriteria Skor 1–3</th>
+            <th style="width:8%; text-align:center;">Skor</th>
+            <th style="width:26%;">Bukti Dokumen &amp; Catatan Peneliti</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${lamp2Rows}
+          <tr style="background:#f8fafc; font-weight:bold;">
+            <td colspan="3" style="border:1px solid #334155; padding:6px; text-align:right;">TOTAL SKOR PEROLEHAN (Skor Maksimal = ${CA_DOC_MAX_SCORE})</td>
+            <td style="border:1px solid #334155; padding:6px; text-align:center;">${record.docTotalScore} / ${CA_DOC_MAX_SCORE}</td>
+            <td style="border:1px solid #334155; padding:6px;">Persentase: ${record.docPercentage}%</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 class="page-break">LAMPIRAN 3: LEMBAR OBSERVASI PEMBELAJARAN MENDALAM (DEEP LEARNING)</h2>
+      <p style="font-size:9pt; margin:3px 0;">
+        • Nama Sekolah / Kelas / Fase: <strong>${esc(record.obsSekolahKelasFase || record.satuanPendidikan)}</strong> &nbsp;|&nbsp;
+        Kode Guru / Mapel: <strong>${esc(record.obsKodeGuruMapel || record.kodeInforman)}</strong><br/>
+        • Topik / Materi Esensial: <strong>${esc(record.obsTopikMateri || '-')}</strong> &nbsp;|&nbsp;
+        Hari, Tanggal &amp; Jam Ke-: <strong>${esc(record.obsHariTanggalJam || '-')}</strong>
+      </p>
+      <p style="font-size:8.4pt; color:#334155; margin:4px 0;">
+        <strong>Rubrik Skor:</strong> 2 = Ya / Terlaksana Konsisten &middot; 1 = Sebagian / Transisi &middot; 0 = Tidak Teramati
+      </p>
+      <table style="font-size:8.6pt;">
+        <thead>
+          <tr>
+            <th style="width:6%; text-align:center;">Kode</th>
+            <th style="width:22%;">Dimensi Pembelajaran Mendalam</th>
+            <th style="width:36%;">Indikator yang Diamati di Kelas</th>
+            <th style="width:8%; text-align:center;">Skor</th>
+            <th style="width:28%;">Catatan Fakta Lapangan (Field Notes)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${lamp3Rows}
+          <tr style="background:#f8fafc; font-weight:bold;">
+            <td colspan="3" style="border:1px solid #334155; padding:6px; text-align:right;">TOTAL SKOR OBSERVASI (Skor Maksimal = ${CA_OBS_MAX_SCORE})</td>
+            <td style="border:1px solid #334155; padding:6px; text-align:center;">${record.obsTotalScore} / ${CA_OBS_MAX_SCORE}</td>
+            <td style="border:1px solid #334155; padding:6px;">Persentase: ${record.obsPercentage}%</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="border:1px solid #0f172a; padding:8px 10px; background:#eff6ff; font-size:9pt; margin-top:10px;">
+        <strong>SINTESIS TRIANGULASI DATA (DOKUMEN vs OBSERVASI vs WAWANCARA):</strong><br/>
+        ${esc(record.triangulationSynthesis || '-')}
+      </div>
+
+      <h2 class="page-break">LAMPIRAN 4: PEDOMAN WAWANCARA MENDALAM (SEMI-STRUCTURED INTERVIEW)</h2>
+      <h3>A. Pedoman Wawancara Guru Kelas (Informan Utama)</h3>
+      ${lamp4Teacher}
+      <h3>B. Pedoman Wawancara Kepala Sekolah (Triangulasi Sumber)</h3>
+      ${lamp4Principal}
+
+      <h2 class="page-break">LAMPIRAN 5: LEMBAR VALIDASI AHLI (EXPERT JUDGMENT)</h2>
+      <p style="font-size:8.5pt; margin:2px 0 6px 0;">
+        Petunjuk: 1 = Tidak Layak &middot; 2 = Kurang Layak &middot; 3 = Layak dengan Revisi &middot; 4 = Sangat Layak
+      </p>
+      <table style="font-size:8.7pt;">
+        <thead>
+          <tr>
+            <th style="width:5%; text-align:center;">No</th>
+            <th style="width:24%;">Aspek yang Divalidasi</th>
+            <th style="width:51%;">Indikator Kelayakan Instrumen</th>
+            <th style="width:5%; text-align:center;">1</th>
+            <th style="width:5%; text-align:center;">2</th>
+            <th style="width:5%; text-align:center;">3</th>
+            <th style="width:5%; text-align:center;">4</th>
+          </tr>
+        </thead>
+        <tbody>${lamp5Rows}</tbody>
+      </table>
+      <p style="font-size:9pt;"><strong>Catatan &amp; Saran Perbaikan Validator:</strong><br/>${esc(record.validationNotes || '-')}</p>
+      <p style="font-size:9pt;">
+        <strong>Kesimpulan Kelayakan:</strong><br/>
+        ${record.validationConclusion === 'Layak digunakan tanpa revisi' ? '[&#10003;]' : '[&nbsp;]'} Layak digunakan tanpa revisi<br/>
+        ${record.validationConclusion === 'Layak digunakan dengan revisi sesuai saran' ? '[&#10003;]' : '[&nbsp;]'} Layak digunakan dengan revisi sesuai saran<br/>
+        ${record.validationConclusion === 'Tidak layak digunakan' ? '[&#10003;]' : '[&nbsp;]'} Tidak layak digunakan
+      </p>
+      <table style="border:none; margin-top:24px;">
+        <tr>
+          <td style="width:55%; border:none;">&nbsp;</td>
+          <td style="width:45%; text-align:center; border:none;">
+            ${esc(record.validationCityDate || '........................, 2026')}<br/>
+            <strong>Validator Ahli,</strong>
+            <div style="height:64px;">&nbsp;</div>
+            <strong><u>${esc(record.validatorName || '(....................................................)')}</u></strong><br/>
+            NIP/NIDN. ${esc(record.validatorNipNidn || '-')}
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const safeName = (record.namaGuru || 'Instrumen').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 35);
+  a.download = `Triangulasi_Constructive_Alignment_${safeName}_${record.tanggalAnalisis}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 
 

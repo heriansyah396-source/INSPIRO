@@ -30,7 +30,7 @@ import {
 import firebaseConfig from '@/firebase-applet-config.json';
 
 export { onAuthStateChanged };
-import { SupervisionRecord, Teacher, Principal, ManagerialEvaluationRecord, AppSettings, PMReport, ManagedAccount, VisitAgenda, MoralFeedbackRecord, SynthesisContributionRecord, RppReviewRecord } from '../types/inspiro';
+import { SupervisionRecord, Teacher, Principal, ManagerialEvaluationRecord, AppSettings, PMReport, ManagedAccount, VisitAgenda, MoralFeedbackRecord, SynthesisContributionRecord, RppReviewRecord, ConstructiveAlignmentRecord } from '../types/inspiro';
 
 // Initialize Firebase App
 export const app = initializeApp(firebaseConfig);
@@ -589,6 +589,41 @@ export async function fetchCloudRppReviews(): Promise<RppReviewRecord[]> {
     const list: RppReviewRecord[] = [];
     snap.forEach((d) => {
       list.push(d.data() as RppReviewRecord);
+    });
+    return list;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}
+
+// 12. Cloud Triangulasi Data & Constructive Alignment (CP-TP-ATP-Materi Esensial) Sync
+export async function syncConstructiveAlignmentToCloud(record: ConstructiveAlignmentRecord): Promise<void> {
+  const path = `constructive_alignments/${record.id}`;
+  try {
+    const cleanRecord = JSON.parse(JSON.stringify(record));
+    await setDoc(doc(db, 'constructive_alignments', record.id), cleanRecord);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteConstructiveAlignmentFromCloud(id: string): Promise<void> {
+  const path = `constructive_alignments/${id}`;
+  try {
+    await deleteDoc(doc(db, 'constructive_alignments', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function fetchCloudConstructiveAlignments(): Promise<ConstructiveAlignmentRecord[]> {
+  const path = 'constructive_alignments';
+  try {
+    const snap = await getDocs(collection(db, 'constructive_alignments'));
+    const list: ConstructiveAlignmentRecord[] = [];
+    snap.forEach((d) => {
+      list.push(d.data() as ConstructiveAlignmentRecord);
     });
     return list;
   } catch (error) {
