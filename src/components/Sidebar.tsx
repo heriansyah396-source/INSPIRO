@@ -33,7 +33,8 @@ import {
   MessageSquareHeart,
   Layers,
   FileCheck2,
-  GitCompareArrows
+  GitCompareArrows,
+  Megaphone
 } from 'lucide-react';
 import { SupervisionRecord, PMReport } from '../types/inspiro';
 import { RadarChartWidget } from './RadarChartWidget';
@@ -51,6 +52,7 @@ export type NavTab =
   | 'constructive-alignment'
   | 'supervision'
   | 'coaching'
+  | 'masda-articulation'
   | 'teacher-quadrant'
   | 'academic-pro-contra'
   | 'results'
@@ -175,6 +177,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Coaching Alur TIRTA',
       icon: HeartHandshake,
       badge: 'Refleksi Klinis'
+    },
+    {
+      id: 'masda-articulation' as NavTab,
+      label: 'Artikulasi MASDA',
+      icon: Megaphone,
+      badge: 'M-A-S-D-A'
     },
     {
       id: 'teacher-quadrant' as NavTab,

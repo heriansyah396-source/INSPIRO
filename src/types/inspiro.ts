@@ -3498,5 +3498,341 @@ export function calculateConstructiveAlignmentMetrics(record: {
   };
 }
 
+// ==========================================
+// MASDA: RUMUS MASTER ARTIKULASI PENGAWAS SEKOLAH
+// (Masalah, Alasan, Sumber Bukti, Dampak, Aksi)
+// ==========================================
+
+export type MasdaContext =
+  | 'Menyampaikan hasil supervisi akademik'
+  | 'Memberikan umpan balik kepada guru'
+  | 'Menyampaikan evaluasi kepada kepala sekolah'
+  | 'Memimpin rapat pembinaan'
+  | 'Berbicara di depan forum pendidikan'
+  | 'Menanggapi pertanyaan yang membutuhkan argumentasi profesional';
+
+export type MasdaTargetRole = 'Guru' | 'Kepala Sekolah' | 'Forum Pembinaan';
+
+export type MasdaReasonStatus = 'dugaan' | 'terkonfirmasi';
+
+export type MasdaEvidenceSource =
+  | 'Hasil observasi kelas'
+  | 'Catatan aktivitas murid'
+  | 'Hasil asesmen'
+  | 'Hasil wawancara dengan guru'
+  | 'Dokumen perencanaan pembelajaran'
+  | 'Rapor Pendidikan'
+  | 'Hasil refleksi guru dan murid';
+
+export const MASDA_CONTEXT_OPTIONS: MasdaContext[] = [
+  'Menyampaikan hasil supervisi akademik',
+  'Memberikan umpan balik kepada guru',
+  'Menyampaikan evaluasi kepada kepala sekolah',
+  'Memimpin rapat pembinaan',
+  'Berbicara di depan forum pendidikan',
+  'Menanggapi pertanyaan yang membutuhkan argumentasi profesional'
+];
+
+export const MASDA_EVIDENCE_SOURCE_OPTIONS: MasdaEvidenceSource[] = [
+  'Hasil observasi kelas',
+  'Catatan aktivitas murid',
+  'Hasil asesmen',
+  'Hasil wawancara dengan guru',
+  'Dokumen perencanaan pembelajaran',
+  'Rapor Pendidikan',
+  'Hasil refleksi guru dan murid'
+];
+
+export interface MasdaElementGuide {
+  key: 'masalah' | 'alasan' | 'sumberBukti' | 'dampak' | 'aksi';
+  letter: 'M' | 'A' | 'S' | 'D' | 'A';
+  label: string;
+  shortQuestion: string;
+  description: string;
+  keyQuestions: string[];
+  sentenceStarter: string;
+  confirmedStarter?: string;
+  example: string;
+  defaultIntonation: string;
+  emphasisTip: string;
+  toneTip: string;
+  principle: string;
+}
+
+export const MASDA_ELEMENT_GUIDES: MasdaElementGuide[] = [
+  {
+    key: 'masalah',
+    letter: 'M',
+    label: 'Masalah',
+    shortQuestion: 'Apa persoalan utamanya?',
+    description:
+      'Inti pembicaraan. Sebelum berbicara, tentukan satu persoalan yang paling penting agar pendengar fokus dan tidak bingung.',
+    keyQuestions: [
+      'Apa yang belum berjalan sebagaimana mestinya?',
+      'Apa kesenjangan antara tujuan dan kenyataan?',
+      'Persoalan mana yang paling mendesak untuk diperbaiki?'
+    ],
+    sentenceStarter: 'Masalah utama yang kita temukan adalah ...',
+    example:
+      'Masalah utama pembelajaran hari ini adalah belum semua murid terlibat aktif dalam proses pembelajaran.',
+    defaultIntonation: 'Masalah utama ↑ / pembelajaran hari ini adalah / belum semua murid terlibat aktif. ↓',
+    emphasisTip: 'Tekankan "masalah utama" dan inti persoalan.',
+    toneTip: 'Jelas, tenang, langsung ke pokok bahasan.',
+    principle: 'Satu pembicaraan, satu fokus utama.'
+  },
+  {
+    key: 'alasan',
+    letter: 'A',
+    label: 'Alasan',
+    shortQuestion: 'Mengapa persoalan itu terjadi?',
+    description:
+      'Kemungkinan penyebab munculnya persoalan. Bedakan penyebab yang sudah terbukti dengan yang masih berupa dugaan.',
+    keyQuestions: [
+      'Faktor apa yang menyebabkan masalah tersebut?',
+      'Apakah strategi pembelajaran sudah sesuai dengan kebutuhan murid?',
+      'Apakah murid memiliki kesempatan yang cukup untuk berpartisipasi?',
+      'Apakah penyebabnya sudah terbukti atau masih perlu dikonfirmasi?'
+    ],
+    sentenceStarter: 'Kondisi ini diduga terjadi karena ...',
+    confirmedStarter: 'Kondisi ini terjadi karena ...',
+    example:
+      'Kondisi ini diduga terjadi karena kesempatan berbicara dan menjelaskan gagasan belum merata kepada seluruh murid.',
+    defaultIntonation:
+      'Kondisi ini diduga terjadi karena / kesempatan berbicara belum merata / kepada seluruh murid. ↓',
+    emphasisTip: 'Tekankan kata kunci penyebab utamanya.',
+    toneTip: 'Objektif, analitis, dan tidak menghakimi guru.',
+    principle: 'Jangan langsung menyimpulkan bahwa guru tidak kompeten. Analisis penyebabnya terlebih dahulu.'
+  },
+  {
+    key: 'sumberBukti',
+    letter: 'S',
+    label: 'Sumber Bukti',
+    shortQuestion: 'Apa fakta yang mendukungnya?',
+    description: 'Dasar objektif dari argumentasi pengawas sekolah agar rekomendasi tidak terkesan berasumsi.',
+    keyQuestions: [
+      'Apa yang saya lihat?',
+      'Apa yang saya dengar?',
+      'Data apa yang mendukung pernyataan tersebut?',
+      'Apakah bukti saya cukup untuk menarik kesimpulan?'
+    ],
+    sentenceStarter: 'Berdasarkan hasil observasi, ditemukan bahwa ...',
+    example:
+      'Berdasarkan hasil observasi, dari 28 murid, hanya 10 murid yang aktif menjawab atau mengajukan pertanyaan. Selain itu, sebagian murid belum mampu menjelaskan kembali konsep yang dipelajari.',
+    defaultIntonation:
+      'Berdasarkan hasil observasi / dari 28 murid / hanya 10 murid / yang aktif menjawab atau mengajukan pertanyaan. ↓',
+    emphasisTip: 'Perlambat tempo ketika menyebut angka atau data.',
+    toneTip: 'Lugas, netral, berbasis fakta nyata.',
+    principle: 'Bedakan fakta, asumsi, dan interpretasi.'
+  },
+  {
+    key: 'dampak',
+    letter: 'D',
+    label: 'Dampak',
+    shortQuestion: 'Apa akibatnya jika tidak diperbaiki?',
+    description: 'Menjelaskan urgensi mengapa masalah tersebut penting untuk segera ditangani.',
+    keyQuestions: [
+      'Apa akibatnya terhadap pemahaman murid?',
+      'Apa akibatnya terhadap hasil belajar?',
+      'Apakah masalah ini memengaruhi kesempatan belajar murid?',
+      'Apa risiko jika praktik tersebut terus berulang?'
+    ],
+    sentenceStarter: 'Jika kondisi ini terus berlangsung, maka ...',
+    example:
+      'Jika kondisi ini terus berlangsung, maka sebagian murid berpotensi mengalami kesulitan memahami konsep dan kurang berkembang dalam menyampaikan gagasan.',
+    defaultIntonation:
+      'Jika kondisi ini terus berlangsung / maka sebagian murid berpotensi mengalami kesulitan / dalam memahami konsep. ↓',
+    emphasisTip: 'Tekankan risiko nyata bagi belajar murid.',
+    toneTip: 'Serius, terukur, namun tidak menakut-nakuti.',
+    principle: 'Jelaskan dampak yang logis dan relevan, bukan dampak yang berlebihan.'
+  },
+  {
+    key: 'aksi',
+    letter: 'A',
+    label: 'Aksi',
+    shortQuestion: 'Apa langkah perbaikannya?',
+    description:
+      'Bagian terpenting karena supervisi harus menghasilkan perbaikan nyata, bukan sekadar menemukan kekurangan.',
+    keyQuestions: [
+      'Apa yang dilakukan?',
+      'Siapa yang melakukan?',
+      'Kapan dilaksanakan?',
+      'Bagaimana keberhasilannya diukur?'
+    ],
+    sentenceStarter: 'Langkah prioritas yang perlu kita lakukan adalah ...',
+    example:
+      'Langkah prioritas yang perlu kita lakukan adalah memberikan pertanyaan pemantik kepada seluruh murid, menggunakan diskusi kelompok kecil, serta memberikan kesempatan kepada setiap murid untuk menjelaskan hasil pemikirannya.',
+    defaultIntonation:
+      'Langkah prioritas yang perlu kita lakukan adalah / menggunakan pertanyaan pemantik / dan diskusi kelompok kecil / serta memberikan kesempatan kepada setiap murid / untuk menjelaskan hasil pemikirannya. ↓',
+    emphasisTip: 'Tekankan tindakan prioritas dan tindak lanjut.',
+    toneTip: 'Optimistis, suportif, dan mengajak berkolaborasi.',
+    principle: 'Rekomendasi harus konkret, realistis, dan dapat diamati.'
+  }
+];
+
+export interface MasdaArticulationRecord {
+  id: string;
+  title: string;
+  context: MasdaContext;
+  date: string;
+  schoolName: string;
+  targetRole: MasdaTargetRole;
+  targetId?: string;
+  targetName: string;
+  subjectOrFocus: string;
+  linkedSupervisionId?: string;
+
+  // M — Masalah
+  masalah: string;
+  masalahIntonation: string;
+  masalahEmphasis: string;
+
+  // A — Alasan
+  alasan: string;
+  alasanStatus: MasdaReasonStatus;
+  alasanIntonation: string;
+  alasanEmphasis: string;
+
+  // S — Sumber Bukti
+  sumberBukti: string;
+  evidenceSources: MasdaEvidenceSource[];
+  sumberBuktiIntonation: string;
+  sumberBuktiEmphasis: string;
+
+  // D — Dampak
+  dampak: string;
+  dampakIntonation: string;
+  dampakEmphasis: string;
+
+  // A — Aksi (4 pertanyaan wajib + tindak lanjut)
+  aksi: string;
+  aksiApa: string;
+  aksiSiapa: string;
+  aksiKapan: string;
+  aksiUkuranKeberhasilan: string;
+  aksiTindakLanjut: string;
+  aksiIntonation: string;
+  aksiEmphasis: string;
+
+  // Metadata Pengawas
+  supervisorName: string;
+  supervisorNip: string;
+  supervisorRole: string;
+  status: 'draft' | 'siap';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function calculateMasdaCompleteness(record: Partial<MasdaArticulationRecord>): {
+  completedCore: number;
+  completedAksiDetails: number;
+  percentage: number;
+  missingLabels: string[];
+} {
+  const missingLabels: string[] = [];
+  let completedCore = 0;
+
+  if ((record.masalah || '').trim().length > 0) completedCore += 1;
+  else missingLabels.push('M — Masalah');
+
+  if ((record.alasan || '').trim().length > 0) completedCore += 1;
+  else missingLabels.push('A — Alasan');
+
+  if ((record.sumberBukti || '').trim().length > 0) completedCore += 1;
+  else missingLabels.push('S — Sumber Bukti');
+
+  if ((record.dampak || '').trim().length > 0) completedCore += 1;
+  else missingLabels.push('D — Dampak');
+
+  if ((record.aksi || '').trim().length > 0 || (record.aksiApa || '').trim().length > 0) completedCore += 1;
+  else missingLabels.push('A — Aksi');
+
+  const aksiDetails = [
+    record.aksiApa,
+    record.aksiSiapa,
+    record.aksiKapan,
+    record.aksiUkuranKeberhasilan
+  ];
+  const completedAksiDetails = aksiDetails.filter((v) => (v || '').trim().length > 0).length;
+
+  const totalUnits = 9; // 5 unsur inti + 4 rincian aksi (Apa, Siapa, Kapan, Ukuran)
+  const percentage = Math.round(((completedCore + completedAksiDetails) / totalUnits) * 100);
+
+  return { completedCore, completedAksiDetails, percentage, missingLabels };
+}
+
+export function buildMasdaFullNarrative(record: MasdaArticulationRecord): {
+  mText: string;
+  aReasonText: string;
+  sText: string;
+  dText: string;
+  aActionText: string;
+  plainText: string;
+} {
+  const clean = (s: string) => s.trim();
+  const ensurePeriod = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
+
+  const mRaw = clean(record.masalah);
+  const mText = mRaw
+    ? /^(masalah utama)/i.test(mRaw)
+      ? ensurePeriod(mRaw)
+      : `Masalah utama yang kita temukan adalah ${ensurePeriod(mRaw.charAt(0).toLowerCase() + mRaw.slice(1))}`
+    : '(Belum diisi)';
+
+  const aRaw = clean(record.alasan);
+  const starter =
+    record.alasanStatus === 'terkonfirmasi'
+      ? 'Kondisi ini terjadi karena '
+      : 'Kondisi ini diduga terjadi karena ';
+  const aReasonText = aRaw
+    ? /^(kondisi ini|penyebabnya)/i.test(aRaw)
+      ? ensurePeriod(aRaw)
+      : `${starter}${ensurePeriod(aRaw.charAt(0).toLowerCase() + aRaw.slice(1))}`
+    : '(Belum diisi)';
+
+  const sRaw = clean(record.sumberBukti);
+  const sText = sRaw
+    ? /^(berdasarkan|dari hasil|data )/i.test(sRaw)
+      ? ensurePeriod(sRaw)
+      : `Berdasarkan ${record.evidenceSources.length > 0 ? record.evidenceSources[0].toLowerCase() : 'hasil pengamatan'}, ${ensurePeriod(sRaw.charAt(0).toLowerCase() + sRaw.slice(1))}`
+    : '(Belum diisi)';
+
+  const dRaw = clean(record.dampak);
+  const dText = dRaw
+    ? /^(jika kondisi|kondisi tersebut|apabila)/i.test(dRaw)
+      ? ensurePeriod(dRaw)
+      : `Jika kondisi ini terus berlangsung, maka ${ensurePeriod(dRaw.charAt(0).toLowerCase() + dRaw.slice(1))}`
+    : '(Belum diisi)';
+
+  const actRaw = clean(record.aksi || record.aksiApa);
+  const followUpRaw = clean(record.aksiTindakLanjut);
+  let aActionText = actRaw
+    ? /^(oleh karena itu|langkah prioritas|saya merekomendasikan)/i.test(actRaw)
+      ? ensurePeriod(actRaw)
+      : `Langkah prioritas yang perlu kita lakukan adalah ${ensurePeriod(actRaw.charAt(0).toLowerCase() + actRaw.slice(1))}`
+    : '(Belum diisi)';
+  if (followUpRaw) {
+    aActionText += ` ${ensurePeriod(followUpRaw)}`;
+  }
+
+  const plainText = [
+    `MASDA — ${record.title}`,
+    `Konteks: ${record.context}`,
+    `Sasaran: ${record.targetName} (${record.schoolName})`,
+    '',
+    `M — Masalah:\n${mText}`,
+    '',
+    `A — Alasan (${record.alasanStatus === 'terkonfirmasi' ? 'Terkonfirmasi' : 'Masih Dugaan'}):\n${aReasonText}`,
+    '',
+    `S — Sumber Bukti:\n${sText}`,
+    '',
+    `D — Dampak:\n${dText}`,
+    '',
+    `A — Aksi:\n${aActionText}`
+  ].join('\n');
+
+  return { mText, aReasonText, sText, dText, aActionText, plainText };
+}
+
+
 
 

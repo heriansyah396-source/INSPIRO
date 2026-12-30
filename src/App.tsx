@@ -42,6 +42,7 @@ import { PublicMoralFeedbackModal } from './components/PublicMoralFeedbackModal'
 import { SynthesisContributionView } from './components/SynthesisContributionView';
 import { RppReviewView } from './components/RppReviewView';
 import { ConstructiveAlignmentView } from './components/ConstructiveAlignmentView';
+import { MasdaArticulationView } from './components/MasdaArticulationView';
 import {
   AppSettings,
   SupervisionRecord,
@@ -63,7 +64,8 @@ import {
   MoralFeedbackRecord,
   SynthesisContributionRecord,
   RppReviewRecord,
-  ConstructiveAlignmentRecord
+  ConstructiveAlignmentRecord,
+  MasdaArticulationRecord
 } from './types/inspiro';
 import {
   addTeacher,
@@ -138,7 +140,11 @@ import {
   getConstructiveAlignmentRecords,
   saveConstructiveAlignmentRecord,
   saveConstructiveAlignmentRecords,
-  deleteConstructiveAlignmentRecord
+  deleteConstructiveAlignmentRecord,
+  getMasdaArticulationRecords,
+  saveMasdaArticulationRecord,
+  saveMasdaArticulationRecords,
+  deleteMasdaArticulationRecord
 } from './utils/storage';
 import {
   auth,
@@ -173,6 +179,9 @@ import {
   syncConstructiveAlignmentToCloud,
   deleteConstructiveAlignmentFromCloud,
   fetchCloudConstructiveAlignments,
+  syncMasdaArticulationToCloud,
+  deleteMasdaArticulationFromCloud,
+  fetchCloudMasdaArticulations,
   UserRoleProfile
 } from './services/firebase';
 
@@ -208,6 +217,9 @@ export default function App() {
   const [rppReviews, setRppReviews] = useState<RppReviewRecord[]>(() => getRppReviewRecords());
   const [constructiveAlignments, setConstructiveAlignments] = useState<ConstructiveAlignmentRecord[]>(() =>
     getConstructiveAlignmentRecords()
+  );
+  const [masdaRecords, setMasdaRecords] = useState<MasdaArticulationRecord[]>(() =>
+    getMasdaArticulationRecords()
   );
   const [selectedSwotPrincipalId, setSelectedSwotPrincipalId] = useState<string | undefined>(undefined);
   const [settings, setSettings] = useState<AppSettings>(getSettings());
@@ -274,6 +286,7 @@ export default function App() {
     setSynthesisRecords(getSynthesisContributionRecords());
     setRppReviews(getRppReviewRecords());
     setConstructiveAlignments(getConstructiveAlignmentRecords());
+    setMasdaRecords(getMasdaArticulationRecords());
     setSettings(getSettings());
   }, []);
 
@@ -429,6 +442,19 @@ export default function App() {
           cloudConstructiveAlignments.forEach((r) => map.set(r.id, r));
           const merged = Array.from(map.values());
           saveConstructiveAlignmentRecords(merged);
+          return merged;
+        });
+      }
+
+      // 12. Sync MASDA Articulation Records from Cloud
+      const cloudMasda = await fetchCloudMasdaArticulations();
+      if (cloudMasda && cloudMasda.length > 0) {
+        setMasdaRecords((prev) => {
+          const map = new Map<string, MasdaArticulationRecord>();
+          prev.forEach((r) => map.set(r.id, r));
+          cloudMasda.forEach((r) => map.set(r.id, r));
+          const merged = Array.from(map.values());
+          saveMasdaArticulationRecords(merged);
           return merged;
         });
       }
@@ -931,6 +957,32 @@ export default function App() {
     });
   };
 
+  // Handlers: MASDA (Rumus Master Artikulasi Pengawas Sekolah)
+  const handleSaveMasdaRecord = async (record: MasdaArticulationRecord) => {
+    saveMasdaArticulationRecord(record);
+    refreshData();
+    await syncMasdaArticulationToCloud(record).catch((err) =>
+      console.warn('Cloud sync MASDA articulation:', err)
+    );
+  };
+
+  const handleDeleteMasdaRecord = (id: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: 'Hapus Naskah MASDA?',
+      message: 'Apakah Anda yakin ingin menghapus naskah Artikulasi MASDA ini dari arsip dan Cloud?',
+      onConfirm: () => {
+        deleteMasdaArticulationRecord(id);
+        deleteMasdaArticulationFromCloud(id).catch((err) =>
+          console.warn('Cloud delete MASDA articulation:', err)
+        );
+        refreshData();
+        setConfirmModal(null);
+        showToast('Naskah Dihapus', 'Naskah Artikulasi MASDA berhasil dihapus.', 'info');
+      }
+    });
+  };
+
   // Active Record for detail view
   const activeRecord =
     supervisions.find((s) => s.id === selectedSupervisionId) || supervisions[0];
@@ -1286,6 +1338,20 @@ export default function App() {
                   supervisions={supervisions}
                   settings={settings}
                   onUpdateSettings={handleSaveSettings}
+                  showToast={showToast}
+                />
+              )}
+
+              {/* Tab: Artikulasi MASDA (Rumus Master Artikulasi Pengawas Sekolah) */}
+              {currentTab === 'masda-articulation' && (
+                <MasdaArticulationView
+                  records={masdaRecords}
+                  teachers={teachers}
+                  principals={principals}
+                  supervisions={supervisions}
+                  settings={settings}
+                  onSaveRecord={handleSaveMasdaRecord}
+                  onDeleteRecord={handleDeleteMasdaRecord}
                   showToast={showToast}
                 />
               )}

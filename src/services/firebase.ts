@@ -30,7 +30,7 @@ import {
 import firebaseConfig from '@/firebase-applet-config.json';
 
 export { onAuthStateChanged };
-import { SupervisionRecord, Teacher, Principal, ManagerialEvaluationRecord, AppSettings, PMReport, ManagedAccount, VisitAgenda, MoralFeedbackRecord, SynthesisContributionRecord, RppReviewRecord, ConstructiveAlignmentRecord } from '../types/inspiro';
+import { SupervisionRecord, Teacher, Principal, ManagerialEvaluationRecord, AppSettings, PMReport, ManagedAccount, VisitAgenda, MoralFeedbackRecord, SynthesisContributionRecord, RppReviewRecord, ConstructiveAlignmentRecord, MasdaArticulationRecord } from '../types/inspiro';
 
 // Initialize Firebase App
 export const app = initializeApp(firebaseConfig);
@@ -631,3 +631,39 @@ export async function fetchCloudConstructiveAlignments(): Promise<ConstructiveAl
     return [];
   }
 }
+
+// 13. Cloud MASDA (Master Artikulasi Pengawas Sekolah) Sync
+export async function syncMasdaArticulationToCloud(record: MasdaArticulationRecord): Promise<void> {
+  const path = `masda_articulations/${record.id}`;
+  try {
+    const cleanRecord = JSON.parse(JSON.stringify(record));
+    await setDoc(doc(db, 'masda_articulations', record.id), cleanRecord);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteMasdaArticulationFromCloud(id: string): Promise<void> {
+  const path = `masda_articulations/${id}`;
+  try {
+    await deleteDoc(doc(db, 'masda_articulations', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function fetchCloudMasdaArticulations(): Promise<MasdaArticulationRecord[]> {
+  const path = 'masda_articulations';
+  try {
+    const snap = await getDocs(collection(db, 'masda_articulations'));
+    const list: MasdaArticulationRecord[] = [];
+    snap.forEach((d) => {
+      list.push(d.data() as MasdaArticulationRecord);
+    });
+    return list;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}
+

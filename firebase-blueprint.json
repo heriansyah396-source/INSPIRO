@@ -404,6 +404,42 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["id", "satuanPendidikan", "namaGuru", "faseKelasMapel", "tanggalAnalisis", "docTotalScore", "docPercentage", "obsTotalScore", "obsPercentage", "status", "createdAt", "updatedAt"]
+    },
+    "MasdaArticulationEntity": {
+      "title": "MasdaArticulationEntity",
+      "description": "MASDA (Masalah, Alasan, Sumber Bukti, Dampak, Aksi) evidence-based articulation record for school supervisors.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 240 },
+        "context": {
+          "type": "string",
+          "enum": [
+            "Menyampaikan hasil supervisi akademik",
+            "Memberikan umpan balik kepada guru",
+            "Menyampaikan evaluasi kepada kepala sekolah",
+            "Memimpin rapat pembinaan",
+            "Berbicara di depan forum pendidikan",
+            "Menanggapi pertanyaan yang membutuhkan argumentasi profesional"
+          ]
+        },
+        "date": { "type": "string", "maxLength": 30 },
+        "schoolName": { "type": "string", "maxLength": 200 },
+        "targetRole": { "type": "string", "enum": ["Guru", "Kepala Sekolah", "Forum Pembinaan"] },
+        "targetName": { "type": "string", "maxLength": 150 },
+        "subjectOrFocus": { "type": "string", "maxLength": 220 },
+        "masalah": { "type": "string", "maxLength": 2000 },
+        "alasan": { "type": "string", "maxLength": 2000 },
+        "alasanStatus": { "type": "string", "enum": ["dugaan", "terkonfirmasi"] },
+        "sumberBukti": { "type": "string", "maxLength": 3000 },
+        "dampak": { "type": "string", "maxLength": 2000 },
+        "aksi": { "type": "string", "maxLength": 3000 },
+        "supervisorName": { "type": "string", "maxLength": 150 },
+        "status": { "type": "string", "enum": ["draft", "siap"] },
+        "createdAt": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "maxLength": 60 }
+      },
+      "required": ["id", "title", "context", "date", "schoolName", "targetRole", "targetName", "masalah", "alasan", "alasanStatus", "sumberBukti", "dampak", "aksi", "supervisorName", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -454,6 +490,12 @@
         "$ref": "#/entities/ConstructiveAlignmentEntity"
       },
       "description": "5-lamp Constructive Alignment & Triangulation research instruments."
+    },
+    "/masda_articulations/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/MasdaArticulationEntity"
+      },
+      "description": "MASDA evidence-based supervisory articulation scripts and cue cards."
     }
   }
 }

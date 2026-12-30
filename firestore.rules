@@ -170,6 +170,44 @@ service cloud.firestore {
       allow delete: if isValidId(recordId);
     }
 
+    function isValidMasdaArticulation(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'context', 'date', 'schoolName', 'targetRole',
+          'targetName', 'masalah', 'alasan', 'alasanStatus', 'sumberBukti',
+          'dampak', 'aksi', 'supervisorName', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 240
+        && data.context in [
+          'Menyampaikan hasil supervisi akademik',
+          'Memberikan umpan balik kepada guru',
+          'Menyampaikan evaluasi kepada kepala sekolah',
+          'Memimpin rapat pembinaan',
+          'Berbicara di depan forum pendidikan',
+          'Menanggapi pertanyaan yang membutuhkan argumentasi profesional'
+        ]
+        && data.date is string && data.date.size() <= 30
+        && data.schoolName is string && data.schoolName.size() <= 200
+        && data.targetRole in ['Guru', 'Kepala Sekolah', 'Forum Pembinaan']
+        && data.targetName is string && data.targetName.size() <= 150
+        && data.masalah is string && data.masalah.size() <= 2000
+        && data.alasan is string && data.alasan.size() <= 2000
+        && data.alasanStatus in ['dugaan', 'terkonfirmasi']
+        && data.sumberBukti is string && data.sumberBukti.size() <= 3000
+        && data.dampak is string && data.dampak.size() <= 2000
+        && data.aksi is string && data.aksi.size() <= 3000
+        && data.supervisorName is string && data.supervisorName.size() <= 150
+        && data.status in ['draft', 'siap']
+        && (!('evidenceSources' in data) || (data.evidenceSources is list && data.evidenceSources.size() <= 10));
+    }
+
+    // MASDA: Rumus Master Artikulasi Pengawas Sekolah
+    match /masda_articulations/{recordId} {
+      allow read: if true;
+      allow create, update: if isValidId(recordId) && isValidMasdaArticulation(request.resource.data);
+      allow delete: if isValidId(recordId);
+    }
+
     // Default deny catch-all for any other path
     match /{document=**} {
       allow read, write: if false;

@@ -22,6 +22,7 @@ import { SEED_MORAL_FEEDBACK_RECORDS } from '../data/seedMoralFeedback';
 import { SEED_SYNTHESIS_CONTRIBUTION_RECORDS } from '../data/seedSynthesisContribution';
 import { SEED_RPP_REVIEW_RECORDS } from '../data/seedRppReview';
 import { SEED_CONSTRUCTIVE_ALIGNMENT_RECORDS } from '../data/seedConstructiveAlignment';
+import { SEED_MASDA_ARTICULATIONS } from '../data/seedMasda';
 import { DEFAULT_SIDRAP_LOGO, DEFAULT_TUTWURI_LOGO } from '../data/defaultLogos';
 import {
   AppSettings,
@@ -69,7 +70,9 @@ import {
   EXPERT_VALIDATION_ITEMS,
   DOC_ALIGNMENT_CHECKLIST_LABELS,
   CA_DOC_MAX_SCORE,
-  CA_OBS_MAX_SCORE
+  CA_OBS_MAX_SCORE,
+  MasdaArticulationRecord,
+  buildMasdaFullNarrative
 } from '../types/inspiro';
 
 const TEACHERS_KEY = 'inspiro_teachers';
@@ -4059,6 +4062,234 @@ export function exportConstructiveAlignmentToWord(
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+// ==========================================
+// MASDA: RUMUS MASTER ARTIKULASI PENGAWAS SEKOLAH
+// ==========================================
+
+const MASDA_ARTICULATIONS_KEY = 'inspiro_masda_articulations_v1';
+
+export function getMasdaArticulationRecords(): MasdaArticulationRecord[] {
+  try {
+    const raw = localStorage.getItem(MASDA_ARTICULATIONS_KEY);
+    if (!raw) {
+      localStorage.setItem(MASDA_ARTICULATIONS_KEY, JSON.stringify(SEED_MASDA_ARTICULATIONS));
+      return SEED_MASDA_ARTICULATIONS;
+    }
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed;
+    return SEED_MASDA_ARTICULATIONS;
+  } catch (err) {
+    console.error('Error reading MASDA articulation records:', err);
+    return SEED_MASDA_ARTICULATIONS;
+  }
+}
+
+export function saveMasdaArticulationRecords(records: MasdaArticulationRecord[]): void {
+  try {
+    localStorage.setItem(MASDA_ARTICULATIONS_KEY, JSON.stringify(records));
+  } catch (err) {
+    console.error('Error saving MASDA articulation records:', err);
+  }
+}
+
+export function saveMasdaArticulationRecord(record: MasdaArticulationRecord): void {
+  const existing = getMasdaArticulationRecords();
+  const idx = existing.findIndex((r) => r.id === record.id);
+  const updated: MasdaArticulationRecord = {
+    ...record,
+    updatedAt: new Date().toISOString()
+  };
+  if (idx >= 0) {
+    existing[idx] = updated;
+  } else {
+    existing.unshift(updated);
+  }
+  saveMasdaArticulationRecords(existing);
+}
+
+export function deleteMasdaArticulationRecord(id: string): void {
+  const existing = getMasdaArticulationRecords();
+  saveMasdaArticulationRecords(existing.filter((r) => r.id !== id));
+}
+
+export function exportMasdaArticulationToWord(
+  record: MasdaArticulationRecord,
+  settings: AppSettings
+): void {
+  const esc = (s?: string) =>
+    (s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\n/g, '<br/>');
+
+  const logoLeft = settings.logoUrl || DEFAULT_SIDRAP_LOGO;
+  const logoRight = settings.logoRightUrl || DEFAULT_TUTWURI_LOGO;
+  const narrative = buildMasdaFullNarrative(record);
+  const reasonLabel = record.alasanStatus === 'terkonfirmasi' ? 'Terkonfirmasi' : 'Masih Dugaan';
+  const evidenceText =
+    record.evidenceSources && record.evidenceSources.length > 0
+      ? record.evidenceSources.join(', ')
+      : '-';
+
+  const formattedDate = (() => {
+    try {
+      return new Date(`${record.date}T00:00:00`).toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    } catch {
+      return record.date;
+    }
+  })();
+
+  const html = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:w="urn:schemas-microsoft-com:office:word"
+          xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+      <meta charset="utf-8"/>
+      <title>Artikulasi MASDA - ${esc(record.title)}</title>
+      <style>
+        @page { size: A4; margin: 1.8cm 1.8cm 1.8cm 1.8cm; }
+        body { font-family: 'Times New Roman', serif; color: #0f172a; font-size: 10.5pt; line-height: 1.45; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #334155; padding: 6px 8px; vertical-align: top; }
+        th { background: #f1f5f9; font-weight: bold; text-align: left; }
+        h1 { font-size: 13pt; margin: 6px 0 2px 0; text-align: center; text-transform: uppercase; }
+        h2 { font-size: 11pt; margin: 14px 0 6px 0; text-transform: uppercase; border-bottom: 1.5px solid #0f172a; padding-bottom: 3px; }
+        .kop td { border: none; padding: 2px; }
+        .sub { text-align: center; font-size: 9.5pt; color: #334155; margin: 0 0 10px 0; }
+        .box { border: 1px solid #334155; background: #f8fafc; padding: 8px 10px; margin-bottom: 8px; }
+      </style>
+    </head>
+    <body>
+      <table class="kop" style="border-bottom: 2.5px double #0f172a; margin-bottom: 12px; padding-bottom: 6px;">
+        <tr>
+          <td style="width: 14%; text-align: left;"><img src="${logoLeft}" width="58" height="58" /></td>
+          <td style="width: 72%; text-align: center;">
+            <div style="font-size: 11pt; font-weight: bold; text-transform: uppercase;">${esc(settings.governmentAgency || 'DINAS PENDIDIKAN DAN KEBUDAYAAN')}</div>
+            <div style="font-size: 13pt; font-weight: bold; text-transform: uppercase;">PENGAWAS SEKOLAH PEMBINA</div>
+            <div style="font-size: 9pt; color: #334155;">${esc(settings.schoolAddress || settings.schoolCity || '')}</div>
+          </td>
+          <td style="width: 14%; text-align: right;"><img src="${logoRight}" width="58" height="58" /></td>
+        </tr>
+      </table>
+
+      <h1>Naskah Artikulasi Profesional Pengawas Sekolah (MASDA)</h1>
+      <p class="sub">Masalah &middot; Alasan &middot; Sumber Bukti &middot; Dampak &middot; Aksi</p>
+
+      <table style="margin-bottom: 12px; font-size: 9.5pt;">
+        <tr>
+          <td style="width: 24%; background: #f8fafc; font-weight: bold;">Judul Naskah</td>
+          <td style="width: 76%;">${esc(record.title)}</td>
+        </tr>
+        <tr>
+          <td style="background: #f8fafc; font-weight: bold;">Konteks Penggunaan</td>
+          <td>${esc(record.context)}</td>
+        </tr>
+        <tr>
+          <td style="background: #f8fafc; font-weight: bold;">Satuan Pendidikan</td>
+          <td>${esc(record.schoolName)}</td>
+        </tr>
+        <tr>
+          <td style="background: #f8fafc; font-weight: bold;">Sasaran Komunikasi</td>
+          <td>${esc(record.targetName)} (${esc(record.targetRole)})</td>
+        </tr>
+        <tr>
+          <td style="background: #f8fafc; font-weight: bold;">Mapel / Fokus Bahasan</td>
+          <td>${esc(record.subjectOrFocus || '-')}</td>
+        </tr>
+        <tr>
+          <td style="background: #f8fafc; font-weight: bold;">Tanggal</td>
+          <td>${esc(formattedDate)}</td>
+        </tr>
+      </table>
+
+      <h2>A. Matriks Penerapan Rumus MASDA</h2>
+      <table style="font-size: 9.5pt;">
+        <thead>
+          <tr>
+            <th style="width: 22%;">Unsur MASDA</th>
+            <th style="width: 48%;">Isi Argumentasi</th>
+            <th style="width: 30%;">Panduan Intonasi &amp; Penekanan</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>M &mdash; Masalah</strong><br/><span style="font-size:8.5pt;color:#475569;">Apa persoalan utamanya?</span></td>
+            <td>${esc(record.masalah || '-')}</td>
+            <td style="font-size:8.8pt;">${esc(record.masalahIntonation || '-')}<br/><em>Tekankan: ${esc(record.masalahEmphasis || '-')}</em></td>
+          </tr>
+          <tr>
+            <td><strong>A &mdash; Alasan</strong><br/><span style="font-size:8.5pt;color:#475569;">Status: ${esc(reasonLabel)}</span></td>
+            <td>${esc(record.alasan || '-')}</td>
+            <td style="font-size:8.8pt;">${esc(record.alasanIntonation || '-')}<br/><em>Tekankan: ${esc(record.alasanEmphasis || '-')}</em></td>
+          </tr>
+          <tr>
+            <td><strong>S &mdash; Sumber Bukti</strong><br/><span style="font-size:8.5pt;color:#475569;">Jenis: ${esc(evidenceText)}</span></td>
+            <td>${esc(record.sumberBukti || '-')}</td>
+            <td style="font-size:8.8pt;">${esc(record.sumberBuktiIntonation || '-')}<br/><em>Tekankan: ${esc(record.sumberBuktiEmphasis || '-')}</em></td>
+          </tr>
+          <tr>
+            <td><strong>D &mdash; Dampak</strong><br/><span style="font-size:8.5pt;color:#475569;">Urgensi perbaikan</span></td>
+            <td>${esc(record.dampak || '-')}</td>
+            <td style="font-size:8.8pt;">${esc(record.dampakIntonation || '-')}<br/><em>Tekankan: ${esc(record.dampakEmphasis || '-')}</em></td>
+          </tr>
+          <tr>
+            <td><strong>A &mdash; Aksi</strong><br/><span style="font-size:8.5pt;color:#475569;">Langkah perbaikan nyata</span></td>
+            <td>${esc(record.aksi || '-')}</td>
+            <td style="font-size:8.8pt;">${esc(record.aksiIntonation || '-')}<br/><em>Tekankan: ${esc(record.aksiEmphasis || '-')}</em></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>B. Rincian Rencana Aksi (4 Pertanyaan Wajib)</h2>
+      <table style="font-size: 9.5pt;">
+        <tr><td style="width: 28%; background: #f8fafc; font-weight: bold;">Apa yang dilakukan?</td><td>${esc(record.aksiApa || '-')}</td></tr>
+        <tr><td style="background: #f8fafc; font-weight: bold;">Siapa yang melakukan?</td><td>${esc(record.aksiSiapa || '-')}</td></tr>
+        <tr><td style="background: #f8fafc; font-weight: bold;">Kapan dilaksanakan?</td><td>${esc(record.aksiKapan || '-')}</td></tr>
+        <tr><td style="background: #f8fafc; font-weight: bold;">Bagaimana keberhasilan diukur?</td><td>${esc(record.aksiUkuranKeberhasilan || '-')}</td></tr>
+        <tr><td style="background: #f8fafc; font-weight: bold;">Tindak lanjut berikutnya</td><td>${esc(record.aksiTindakLanjut || '-')}</td></tr>
+      </table>
+
+      <h2>C. Narasi Profesional Lengkap</h2>
+      <div class="box"><strong>M &mdash; Masalah</strong><br/>${esc(narrative.mText)}</div>
+      <div class="box"><strong>A &mdash; Alasan (${esc(reasonLabel)})</strong><br/>${esc(narrative.aReasonText)}</div>
+      <div class="box"><strong>S &mdash; Sumber Bukti</strong><br/>${esc(narrative.sText)}</div>
+      <div class="box"><strong>D &mdash; Dampak</strong><br/>${esc(narrative.dText)}</div>
+      <div class="box"><strong>A &mdash; Aksi</strong><br/>${esc(narrative.aActionText)}</div>
+
+      <table class="kop" style="margin-top: 28px;">
+        <tr>
+          <td style="width: 55%;">&nbsp;</td>
+          <td style="width: 45%; text-align: center;">
+            ${esc(settings.schoolCity || 'Pangkajene')}, ${esc(formattedDate)}<br/>
+            <strong>${esc(record.supervisorRole || 'Pengawas Sekolah')},</strong>
+            <div style="height: 60px;">&nbsp;</div>
+            <strong><u>${esc(record.supervisorName || settings.supervisorName || '................................')}</u></strong><br/>
+            NIP. ${esc(record.supervisorNip || settings.supervisorNip || '-')}
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const safeName = (record.title || 'MASDA').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 35);
+  a.download = `Artikulasi_MASDA_${safeName}_${record.date}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 
 
 
