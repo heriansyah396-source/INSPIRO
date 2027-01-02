@@ -3833,6 +3833,331 @@ export function buildMasdaFullNarrative(record: MasdaArticulationRecord): {
   return { mText, aReasonText, sText, dText, aActionText, plainText };
 }
 
+// ==========================================
+// EMPAT WAJAH GURU
+// Pemetaan Kecenderungan Profesional dan Strategi Pendampingan Guru
+// (Metafora reflektif sementara — bukan diagnosis/label permanen)
+// ==========================================
+
+export type EmpatWajahId = 'lokomotif' | 'robot' | 'penjaga_gawang' | 'kartu_mati';
+
+export type EmpatWajahRootCauseKey = 'kompetensi' | 'motivasi' | 'kondisiKerja' | 'dukungan';
+
+export interface EmpatWajahMeta {
+  id: EmpatWajahId;
+  label: string;
+  shortLabel: string;
+  focusIdentification: string;
+  mentoringStrategy: string;
+  reflectiveDescription: string;
+  recommendedActions: string[];
+  quadrantHint: string;
+  accentHex: string;
+}
+
+export const EMPAT_WAJAH_ETHICAL_NOTE =
+  'Keempat istilah (Guru Lokomotif, Guru Robot, Guru Penjaga Gawang, dan Guru Kartu Mati) digunakan sebagai metafora reflektif dan indikasi sementara yang wajib diverifikasi melalui dialog profesional serta bukti nyata—bukan diagnosis atau label permanen terhadap pribadi guru.';
+
+export const EMPAT_WAJAH_DEFINITIONS: Record<EmpatWajahId, EmpatWajahMeta> = {
+  lokomotif: {
+    id: 'lokomotif',
+    label: 'Guru Lokomotif',
+    shortLabel: 'Lokomotif',
+    focusIdentification: 'Inisiatif dan kemampuan menggerakkan perubahan',
+    mentoringStrategy: 'Mentoring dan berbagi praktik baik',
+    reflectiveDescription:
+      'Menunjukkan kecenderungan aktif mencoba inovasi, berefleksi dari bukti belajar murid, dan menginspirasi rekan sejawat.',
+    recommendedActions: [
+      'Ajak menjadi narasumber atau fasilitator berbagi praktik baik di Komunitas Belajar (Kombel).',
+      'Berikan tantangan mentoring sejawat bersama guru lain yang sedang mengembangkan strategi kelas.',
+      'Fasilitasi dokumentasi karya inovasi untuk diseminasi sekolah binaan.'
+    ],
+    quadrantHint: 'Inisiatif Tinggi & Reflektif/Terbuka Tinggi',
+    accentHex: '#059669'
+  },
+  robot: {
+    id: 'robot',
+    label: 'Guru Robot',
+    shortLabel: 'Robot',
+    focusIdentification: 'Rutinitas pembelajaran yang kurang reflektif',
+    mentoringStrategy: 'Coaching reflektif berbasis bukti',
+    reflectiveDescription:
+      'Cenderung disiplin dan tekun menjalankan prosedur pembelajaran, namun masih membutuhkan ruang jeda untuk mengevaluasi dampak belajar murid.',
+    recommendedActions: [
+      'Lakukan coaching reflektif berbasis data asesmen dan catatan aktivitas murid.',
+      'Bantu guru membandingkan rencana mengajar dengan respons belajar nyata di kelas.',
+      'Ajak mencoba satu pertanyaan pemantik atau variasi refleksi akhir pelajaran setiap pekan.'
+    ],
+    quadrantHint: 'Pelaksanaan Rutin Tinggi & Reflektivitas Perlu Dikuatkan',
+    accentHex: '#2563eb'
+  },
+  penjaga_gawang: {
+    id: 'penjaga_gawang',
+    label: 'Guru Penjaga Gawang',
+    shortLabel: 'Penjaga Gawang',
+    focusIdentification: 'Kecenderungan mempertahankan kebiasaan',
+    mentoringStrategy: 'Dialog profesional dan uji coba perubahan',
+    reflectiveDescription:
+      'Berhati-hati terhadap perubahan baru dan nyaman dengan pola yang sudah dikenal sehingga perlu dialog setara serta eksperimen kecil berisiko rendah.',
+    recommendedActions: [
+      'Bangun dialog profesional yang menghargai pengalaman lama guru sebagai fondasi.',
+      'Sepakati satu uji coba perubahan kecil (micro-experiment) di satu kelas atau satu topik saja.',
+      'Tinjau hasil uji coba bersama tanpa menghakimi agar rasa aman terhadap perubahan tumbuh.'
+    ],
+    quadrantHint: 'Keterbukaan Perubahan Perlu Dialog & Uji Coba Bertahap',
+    accentHex: '#d97706'
+  },
+  kartu_mati: {
+    id: 'kartu_mati',
+    label: 'Guru Kartu Mati',
+    shortLabel: 'Kartu Mati',
+    focusIdentification: 'Rendahnya keterlibatan dan inisiatif',
+    mentoringStrategy: 'Pendampingan individual dan penguatan motivasi',
+    reflectiveDescription:
+      'Indikasi sementara adanya penurunan energi, keterlibatan, atau rasa terhubung dengan tugas—sering dipengaruhi faktor beban kerja, kesehatan, atau dukungan lingkungan.',
+    recommendedActions: [
+      'Lakukan percakapan empatik satu-lawan-satu untuk memahami kondisi dan hambatan nyata.',
+      'Telusuri faktor sistemik (beban kerja, kondisi pribadi, kejelasan dukungan pimpinan).',
+      'Susun target awal yang sangat ringan dan realistis dengan apresiasi atas kemajuan kecil.'
+    ],
+    quadrantHint: 'Keterlibatan & Reflektivitas Memerlukan Penguatan Individual',
+    accentHex: '#be123c'
+  }
+};
+
+export interface EmpatWajahObsItem {
+  code: string;
+  axis: 'y_inisiatif' | 'x_reflektif';
+  dimension: string;
+  statement: string;
+}
+
+export const EMPAT_WAJAH_OBS_ITEMS: EmpatWajahObsItem[] = [
+  {
+    code: 'OBS-1',
+    axis: 'y_inisiatif',
+    dimension: 'Inisiatif & Inovasi',
+    statement: 'Guru mengambil prakarsa memperbaiki pembelajaran tanpa menunggu instruksi langsung.'
+  },
+  {
+    code: 'OBS-2',
+    axis: 'y_inisiatif',
+    dimension: 'Inisiatif & Inovasi',
+    statement: 'Guru aktif berkontribusi dan berbagi ide dalam forum Kombel atau kolaborasi rekan sejawat.'
+  },
+  {
+    code: 'OBS-3',
+    axis: 'x_reflektif',
+    dimension: 'Reflektivitas Pembelajaran',
+    statement: 'Guru mengevaluasi proses mengajar berdasarkan bukti pemahaman dan respons murid, bukan sekadar menuntaskan materi.'
+  },
+  {
+    code: 'OBS-4',
+    axis: 'x_reflektif',
+    dimension: 'Reflektivitas Pembelajaran',
+    statement: 'Guru mampu menyesuaikan strategi di tengah atau setelah pembelajaran ketika murid mengalami kendala.'
+  },
+  {
+    code: 'OBS-5',
+    axis: 'x_reflektif',
+    dimension: 'Keterbukaan Perubahan',
+    statement: 'Guru terbuka mendiskusikan umpan balik supervisi dan mempertimbangkan alternatif praktik baru.'
+  },
+  {
+    code: 'OBS-6',
+    axis: 'x_reflektif',
+    dimension: 'Keterbukaan Perubahan',
+    statement: 'Guru bersedia melakukan uji coba perubahan skala kecil untuk meningkatkan keterlibatan murid.'
+  },
+  {
+    code: 'OBS-7',
+    axis: 'y_inisiatif',
+    dimension: 'Keterlibatan & Energi',
+    statement: 'Guru menunjukkan kehadiran aktif dan antusiasme profesional dalam interaksi belajar dengan murid.'
+  },
+  {
+    code: 'OBS-8',
+    axis: 'y_inisiatif',
+    dimension: 'Keterlibatan & Energi',
+    statement: 'Guru menindaklanjuti kesepakatan pembinaan atau rencana perbaikan pada pertemuan berikutnya.'
+  }
+];
+
+export const EMPAT_WAJAH_ROOT_CAUSE_FACTORS: Array<{
+  key: EmpatWajahRootCauseKey;
+  label: string;
+  helper: string;
+}> = [
+  {
+    key: 'kompetensi',
+    label: 'Kompetensi',
+    helper: 'Penguasaan strategi pembelajaran, asesmen formatif, dan pedagogik kontekstual.'
+  },
+  {
+    key: 'motivasi',
+    label: 'Motivasi',
+    helper: 'Rasa percaya diri, kebermaknaan peran, apresiasi, dan kesiapan bertumbuh.'
+  },
+  {
+    key: 'kondisiKerja',
+    label: 'Kondisi Kerja',
+    helper: 'Beban administrasi/mengajar, ketersediaan waktu persiapan, sarana, dan ukuran kelas.'
+  },
+  {
+    key: 'dukungan',
+    label: 'Dukungan',
+    helper: 'Kepemimpinan kepala sekolah, budaya Kombel, umpan balik konstruktif, dan lingkungan.'
+  }
+];
+
+export interface EmpatWajahMonitoringEntry {
+  id: string;
+  cycleLabel: string;
+  date: string;
+  inisiatifScore: number; // 1.0 - 4.0
+  reflektifScore: number; // 1.0 - 4.0
+  tendency: EmpatWajahId;
+  evidenceNote: string;
+  reflectionNote: string;
+}
+
+export interface EmpatWajahGuruRecord {
+  id: string;
+  teacherId?: string;
+  teacherName: string;
+  teacherNip: string;
+  schoolName: string;
+  subjectAndGrade: string;
+  date: string;
+  academicYear: string;
+  linkedSupervisionId?: string;
+
+  // Komponen 1: Observasi Perilaku Profesional (8 indikator skala 1-4)
+  obsScores: Record<string, number>;
+  obsEvidenceNotes: Record<string, string>;
+  obsSummaryEvidence: string;
+
+  // Komponen 2: Refleksi Mandiri Guru
+  refStrength: string;
+  refChallenge: string;
+  refHabitHardToChange: string;
+  refSupportNeeded: string;
+  refSmallExperiment: string;
+  refReadinessInisiatif: number; // 1-4
+  refReadinessReflektif: number; // 1-4
+
+  // Komponen 3: Analisis Kecenderungan (Indikasi Sementara + Verifikasi Dialog)
+  suggestedTendency: EmpatWajahId;
+  verifiedTendency: EmpatWajahId;
+  inisiatifIndex: number; // 1.0 - 4.0 (Sumbu Y)
+  reflektifIndex: number; // 1.0 - 4.0 (Sumbu X)
+  verificationStatus: 'indikasi_sementara' | 'terverifikasi_dialog';
+  dialogNote: string;
+  teacherAgreement: 'sepakat' | 'perlu_penyesuaian' | 'belum_dialog';
+
+  // Komponen 4: Diagnosis Akar Masalah (4 faktor sistemik)
+  rootCauseScores: Record<EmpatWajahRootCauseKey, number>; // 1 (hambatan besar) - 4 (sangat mendukung)
+  rootCauseNotes: Record<EmpatWajahRootCauseKey, string>;
+
+  // Komponen 5: Rekomendasi Pendampingan
+  mentoringStrategy: string;
+  actionPlan: string;
+  supportParties: string;
+  timeline: string;
+  successEvidence: string;
+
+  // Komponen 6: Monitoring Transformasi
+  monitoringLogs: EmpatWajahMonitoringEntry[];
+
+  // Supervisor Metadata
+  supervisorName: string;
+  supervisorNip: string;
+  supervisorRole: string;
+  status: 'draft' | 'aktif' | 'terverifikasi';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function calculateEmpatWajahAnalysis(record: {
+  obsScores: Record<string, number>;
+  refReadinessInisiatif: number;
+  refReadinessReflektif: number;
+  rootCauseScores: Record<EmpatWajahRootCauseKey, number>;
+}) {
+  const yItems = EMPAT_WAJAH_OBS_ITEMS.filter((i) => i.axis === 'y_inisiatif');
+  const xItems = EMPAT_WAJAH_OBS_ITEMS.filter((i) => i.axis === 'x_reflektif');
+
+  const avgOf = (codes: string[]) => {
+    const vals = codes.map((c) => Number(record.obsScores[c] || 0)).filter((v) => v >= 1 && v <= 4);
+    if (vals.length === 0) return 0;
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  };
+
+  const obsY = avgOf(yItems.map((i) => i.code));
+  const obsX = avgOf(xItems.map((i) => i.code));
+
+  const refY = record.refReadinessInisiatif >= 1 ? record.refReadinessInisiatif : obsY || 2.5;
+  const refX = record.refReadinessReflektif >= 1 ? record.refReadinessReflektif : obsX || 2.5;
+
+  // Bobot terpadu Pilihan C: 65% observasi berbasis bukti + 35% refleksi mandiri guru
+  const inisiatifIndex = Math.round(((obsY > 0 ? obsY * 0.65 + refY * 0.35 : refY)) * 100) / 100;
+  const reflektifIndex = Math.round(((obsX > 0 ? obsX * 0.65 + refX * 0.35 : refX)) * 100) / 100;
+
+  let suggestedTendency: EmpatWajahId;
+  if (inisiatifIndex >= 2.75 && reflektifIndex >= 2.75) {
+    suggestedTendency = 'lokomotif';
+  } else if (inisiatifIndex >= 2.75 && reflektifIndex < 2.75) {
+    suggestedTendency = 'robot';
+  } else if (inisiatifIndex < 2.75 && reflektifIndex >= 2.75) {
+    suggestedTendency = 'penjaga_gawang';
+  } else {
+    suggestedTendency = 'kartu_mati';
+  }
+
+  // Hitung kedekatan relatif (%) terhadap tiap metafora (hanya indikasi reflektif)
+  const anchors: Record<EmpatWajahId, { y: number; x: number }> = {
+    lokomotif: { y: 3.7, x: 3.7 },
+    robot: { y: 3.5, x: 1.8 },
+    penjaga_gawang: { y: 1.8, x: 3.5 },
+    kartu_mati: { y: 1.4, x: 1.4 }
+  };
+  const invDists = (Object.keys(anchors) as EmpatWajahId[]).map((id) => {
+    const dy = inisiatifIndex - anchors[id].y;
+    const dx = reflektifIndex - anchors[id].x;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    return { id, w: 1 / (d + 0.35) };
+  });
+  const totalW = invDists.reduce((acc, item) => acc + item.w, 0);
+  const patternMatchPct = invDists.reduce(
+    (acc, item) => {
+      acc[item.id] = Math.round((item.w / totalW) * 100);
+      return acc;
+    },
+    {} as Record<EmpatWajahId, number>
+  );
+
+  // Faktor akar masalah terendah (skor 1 = hambatan besar)
+  const lowestFactor = [...EMPAT_WAJAH_ROOT_CAUSE_FACTORS].sort(
+    (a, b) => (record.rootCauseScores[a.key] || 4) - (record.rootCauseScores[b.key] || 4)
+  )[0];
+
+  const obsAnsweredCount = EMPAT_WAJAH_OBS_ITEMS.filter(
+    (i) => (record.obsScores[i.code] || 0) >= 1
+  ).length;
+
+  return {
+    obsY: Math.round(obsY * 100) / 100,
+    obsX: Math.round(obsX * 100) / 100,
+    inisiatifIndex,
+    reflektifIndex,
+    suggestedTendency,
+    patternMatchPct,
+    lowestFactor,
+    obsAnsweredCount
+  };
+}
+
+
 
 
 

@@ -80,6 +80,10 @@ const TAB_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
     title: 'Matriks 4 Kuadran Guru (Supervisi Perkembangan Glickman)',
     subtitle: 'Pemetaan tipologi guru, tingkat abstraksi & komitmen, serta diferensiasi resep pembinaan'
   },
+  'empat-wajah-guru': {
+    title: 'Empat Wajah Guru',
+    subtitle: 'Pemetaan Kecenderungan Profesional dan Strategi Pendampingan Guru (Reflektif Berbasis Bukti)'
+  },
   'academic-pro-contra': {
     title: 'Matriks Analisis Pro-Kontra Supervisi Akademik',
     subtitle: 'Dialektika inovasi pembelajaran: Aspek, Pro, Kontra, Analisis Dampak, dan Aksi Solutif Pengawas'

@@ -34,7 +34,8 @@ import {
   Layers,
   FileCheck2,
   GitCompareArrows,
-  Megaphone
+  Megaphone,
+  Shapes
 } from 'lucide-react';
 import { SupervisionRecord, PMReport } from '../types/inspiro';
 import { RadarChartWidget } from './RadarChartWidget';
@@ -54,6 +55,7 @@ export type NavTab =
   | 'coaching'
   | 'masda-articulation'
   | 'teacher-quadrant'
+  | 'empat-wajah-guru'
   | 'academic-pro-contra'
   | 'results'
   | 'reports'
@@ -189,6 +191,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: '4 Kuadran Guru',
       icon: Grid2X2,
       badge: 'Matriks Glickman'
+    },
+    {
+      id: 'empat-wajah-guru' as NavTab,
+      label: 'Empat Wajah Guru',
+      icon: Shapes,
+      badge: 'Reflektif'
     },
     {
       id: 'academic-pro-contra' as NavTab,

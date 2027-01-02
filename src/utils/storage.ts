@@ -23,6 +23,7 @@ import { SEED_SYNTHESIS_CONTRIBUTION_RECORDS } from '../data/seedSynthesisContri
 import { SEED_RPP_REVIEW_RECORDS } from '../data/seedRppReview';
 import { SEED_CONSTRUCTIVE_ALIGNMENT_RECORDS } from '../data/seedConstructiveAlignment';
 import { SEED_MASDA_ARTICULATIONS } from '../data/seedMasda';
+import { SEED_EMPAT_WAJAH_GURU } from '../data/seedEmpatWajahGuru';
 import { DEFAULT_SIDRAP_LOGO, DEFAULT_TUTWURI_LOGO } from '../data/defaultLogos';
 import {
   AppSettings,
@@ -72,7 +73,12 @@ import {
   CA_DOC_MAX_SCORE,
   CA_OBS_MAX_SCORE,
   MasdaArticulationRecord,
-  buildMasdaFullNarrative
+  buildMasdaFullNarrative,
+  EmpatWajahGuruRecord,
+  EMPAT_WAJAH_DEFINITIONS,
+  EMPAT_WAJAH_ETHICAL_NOTE,
+  EMPAT_WAJAH_OBS_ITEMS,
+  EMPAT_WAJAH_ROOT_CAUSE_FACTORS
 } from '../types/inspiro';
 
 const TEACHERS_KEY = 'inspiro_teachers';
@@ -4289,6 +4295,235 @@ export function exportMasdaArticulationToWord(
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+// ==========================================
+// EMPAT WAJAH GURU
+// ==========================================
+
+const EMPAT_WAJAH_GURU_KEY = 'inspiro_empat_wajah_guru_v1';
+
+export function getEmpatWajahGuruRecords(): EmpatWajahGuruRecord[] {
+  try {
+    const raw = localStorage.getItem(EMPAT_WAJAH_GURU_KEY);
+    if (!raw) {
+      localStorage.setItem(EMPAT_WAJAH_GURU_KEY, JSON.stringify(SEED_EMPAT_WAJAH_GURU));
+      return SEED_EMPAT_WAJAH_GURU;
+    }
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed;
+    return SEED_EMPAT_WAJAH_GURU;
+  } catch (err) {
+    console.error('Error reading Empat Wajah Guru records:', err);
+    return SEED_EMPAT_WAJAH_GURU;
+  }
+}
+
+export function saveEmpatWajahGuruRecords(records: EmpatWajahGuruRecord[]): void {
+  try {
+    localStorage.setItem(EMPAT_WAJAH_GURU_KEY, JSON.stringify(records));
+  } catch (err) {
+    console.error('Error saving Empat Wajah Guru records:', err);
+  }
+}
+
+export function saveEmpatWajahGuruRecord(record: EmpatWajahGuruRecord): void {
+  const existing = getEmpatWajahGuruRecords();
+  const idx = existing.findIndex((r) => r.id === record.id);
+  const updated: EmpatWajahGuruRecord = {
+    ...record,
+    updatedAt: new Date().toISOString()
+  };
+  if (idx >= 0) existing[idx] = updated;
+  else existing.unshift(updated);
+  saveEmpatWajahGuruRecords(existing);
+}
+
+export function deleteEmpatWajahGuruRecord(id: string): void {
+  const existing = getEmpatWajahGuruRecords();
+  saveEmpatWajahGuruRecords(existing.filter((r) => r.id !== id));
+}
+
+export function exportEmpatWajahGuruToWord(
+  record: EmpatWajahGuruRecord,
+  settings: AppSettings
+): void {
+  const esc = (s?: string) =>
+    (s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\n/g, '<br/>');
+
+  const logoLeft = settings.logoUrl || DEFAULT_SIDRAP_LOGO;
+  const logoRight = settings.logoRightUrl || DEFAULT_TUTWURI_LOGO;
+  const meta = EMPAT_WAJAH_DEFINITIONS[record.verifiedTendency];
+  const suggestedMeta = EMPAT_WAJAH_DEFINITIONS[record.suggestedTendency];
+
+  const formattedDate = (() => {
+    try {
+      return new Date(`${record.date}T00:00:00`).toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    } catch {
+      return record.date;
+    }
+  })();
+
+  const obsRows = EMPAT_WAJAH_OBS_ITEMS.map(
+    (item) => `
+      <tr>
+        <td style="text-align:center;">${esc(item.code)}</td>
+        <td>${esc(item.dimension)}</td>
+        <td>${esc(item.statement)}</td>
+        <td style="text-align:center; font-weight:bold;">${record.obsScores[item.code] || 0} / 4</td>
+        <td>${esc(record.obsEvidenceNotes[item.code] || '-')}</td>
+      </tr>`
+  ).join('');
+
+  const rootRows = EMPAT_WAJAH_ROOT_CAUSE_FACTORS.map(
+    (f) => `
+      <tr>
+        <td style="font-weight:bold;">${esc(f.label)}</td>
+        <td style="text-align:center;">${record.rootCauseScores[f.key] || 0} / 4</td>
+        <td>${esc(record.rootCauseNotes[f.key] || '-')}</td>
+      </tr>`
+  ).join('');
+
+  const monRows =
+    record.monitoringLogs && record.monitoringLogs.length > 0
+      ? record.monitoringLogs
+          .map(
+            (m) => `
+          <tr>
+            <td>${esc(m.cycleLabel)}</td>
+            <td>${esc(m.date)}</td>
+            <td style="text-align:center;">${m.inisiatifScore.toFixed(2)}</td>
+            <td style="text-align:center;">${m.reflektifScore.toFixed(2)}</td>
+            <td>${esc(EMPAT_WAJAH_DEFINITIONS[m.tendency]?.label || m.tendency)}</td>
+            <td>${esc(m.evidenceNote)}<br/><em>Refleksi: ${esc(m.reflectionNote || '-')}</em></td>
+          </tr>`
+          )
+          .join('')
+      : `<tr><td colspan="6" style="text-align:center; color:#64748b;">Belum ada catatan monitoring siklus.</td></tr>`;
+
+  const html = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:w="urn:schemas-microsoft-com:office:word"
+          xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+      <meta charset="utf-8"/>
+      <title>Empat Wajah Guru - ${esc(record.teacherName)}</title>
+      <style>
+        @page { size: A4; margin: 1.6cm; }
+        body { font-family: 'Times New Roman', serif; color: #0f172a; font-size: 10pt; line-height: 1.4; }
+        table { border-collapse: collapse; width: 100%; margin-bottom: 10px; }
+        th, td { border: 1px solid #334155; padding: 5px 7px; vertical-align: top; }
+        th { background: #f1f5f9; font-weight: bold; text-align: left; }
+        h1 { font-size: 13pt; margin: 6px 0 2px 0; text-align: center; text-transform: uppercase; }
+        h2 { font-size: 10.5pt; margin: 12px 0 5px 0; text-transform: uppercase; border-bottom: 1.5px solid #0f172a; padding-bottom: 2px; }
+        .kop td { border: none; padding: 2px; }
+        .note { border: 1px solid #d97706; background: #fffbeb; padding: 7px 9px; font-size: 8.8pt; margin-bottom: 10px; }
+      </style>
+    </head>
+    <body>
+      <table class="kop" style="border-bottom: 2.5px double #0f172a; margin-bottom: 10px;">
+        <tr>
+          <td style="width:14%;"><img src="${logoLeft}" width="56" height="56"/></td>
+          <td style="width:72%; text-align:center;">
+            <div style="font-size:10.5pt; font-weight:bold; text-transform:uppercase;">${esc(settings.governmentAgency || 'DINAS PENDIDIKAN DAN KEBUDAYAAN')}</div>
+            <div style="font-size:12.5pt; font-weight:bold; text-transform:uppercase;">PENGAWAS SEKOLAH PEMBINA</div>
+            <div style="font-size:8.8pt; color:#334155;">${esc(settings.schoolAddress || settings.schoolCity || '')}</div>
+          </td>
+          <td style="width:14%; text-align:right;"><img src="${logoRight}" width="56" height="56"/></td>
+        </tr>
+      </table>
+
+      <h1>Empat Wajah Guru</h1>
+      <p style="text-align:center; font-size:9.3pt; color:#334155; margin:0 0 8px 0;">
+        Pemetaan Kecenderungan Profesional dan Strategi Pendampingan Guru
+      </p>
+      <div class="note"><strong>Catatan Etis:</strong> ${esc(EMPAT_WAJAH_ETHICAL_NOTE)}</div>
+
+      <table style="font-size:9.3pt;">
+        <tr><td style="width:24%; background:#f8fafc; font-weight:bold;">Nama Guru</td><td>${esc(record.teacherName)} (NIP. ${esc(record.teacherNip || '-')})</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Satuan Pendidikan</td><td>${esc(record.schoolName)}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Mapel / Kelas</td><td>${esc(record.subjectAndGrade || '-')}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Tanggal Pemetaan</td><td>${esc(formattedDate)} &middot; Tahun Ajaran ${esc(record.academicYear)}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Indikasi Awal / Terverifikasi</td><td>Indikasi awal: ${esc(suggestedMeta.label)} &middot; Fokus pendampingan: <strong>${esc(meta.label)}</strong> (${record.verificationStatus === 'terverifikasi_dialog' ? 'Diverifikasi melalui Dialog' : 'Indikasi Sementara'})</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Indeks Sumbu</td><td>Inisiatif &amp; Keterlibatan (Y): <strong>${record.inisiatifIndex.toFixed(2)} / 4</strong> &nbsp;|&nbsp; Reflektivitas &amp; Keterbukaan (X): <strong>${record.reflektifIndex.toFixed(2)} / 4</strong></td></tr>
+      </table>
+
+      <h2>1. Observasi Perilaku Profesional (Berbasis Bukti)</h2>
+      <table style="font-size:8.7pt;">
+        <thead><tr><th style="width:9%;">Kode</th><th style="width:20%;">Dimensi</th><th style="width:37%;">Indikator</th><th style="width:10%; text-align:center;">Skor</th><th style="width:24%;">Bukti Lapangan</th></tr></thead>
+        <tbody>${obsRows}</tbody>
+      </table>
+      <p style="font-size:9pt;"><strong>Ringkasan Bukti Observasi:</strong> ${esc(record.obsSummaryEvidence || '-')}</p>
+
+      <h2>2. Refleksi Mandiri Guru</h2>
+      <table style="font-size:9pt;">
+        <tr><td style="width:30%; background:#f8fafc; font-weight:bold;">Kekuatan Praktik</td><td>${esc(record.refStrength || '-')}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Tantangan Utama</td><td>${esc(record.refChallenge || '-')}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Kebiasaan Sulit Diubah</td><td>${esc(record.refHabitHardToChange || '-')}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Dukungan yang Dibutuhkan</td><td>${esc(record.refSupportNeeded || '-')}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Perubahan Kecil Pilihan</td><td>${esc(record.refSmallExperiment || '-')}</td></tr>
+      </table>
+
+      <h2>3. Verifikasi Dialog Profesional</h2>
+      <p style="font-size:9pt;"><strong>Kesepakatan Guru:</strong> ${esc(record.teacherAgreement === 'sepakat' ? 'Sepakat dengan fokus pendampingan' : record.teacherAgreement === 'perlu_penyesuaian' ? 'Perlu penyesuaian konteks' : 'Belum dilakukan dialog verifikasi')}<br/>
+      <strong>Catatan Dialog:</strong> ${esc(record.dialogNote || '-')}</p>
+
+      <h2>4. Diagnosis Akar Masalah (4 Faktor Sistemik)</h2>
+      <table style="font-size:9pt;">
+        <thead><tr><th style="width:22%;">Faktor</th><th style="width:14%; text-align:center;">Kondisi (1–4)</th><th style="width:64%;">Catatan &amp; Bukti Pendukung</th></tr></thead>
+        <tbody>${rootRows}</tbody>
+      </table>
+
+      <h2>5. Rekomendasi Strategi Pendampingan</h2>
+      <table style="font-size:9pt;">
+        <tr><td style="width:28%; background:#f8fafc; font-weight:bold;">Strategi Pendampingan</td><td>${esc(record.mentoringStrategy || meta.mentoringStrategy)}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Rencana Aktivitas Nyata</td><td>${esc(record.actionPlan || '-')}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Pihak Pendukung</td><td>${esc(record.supportParties || '-')}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Linimasa</td><td>${esc(record.timeline || '-')}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Target Bukti Perubahan</td><td>${esc(record.successEvidence || '-')}</td></tr>
+      </table>
+
+      <h2>6. Monitoring Transformasi Berbasis Bukti</h2>
+      <table style="font-size:8.6pt;">
+        <thead><tr><th style="width:14%;">Siklus</th><th style="width:13%;">Tanggal</th><th style="width:10%; text-align:center;">Inisiatif</th><th style="width:10%; text-align:center;">Reflektif</th><th style="width:18%;">Kecenderungan</th><th style="width:35%;">Bukti Perubahan &amp; Refleksi</th></tr></thead>
+        <tbody>${monRows}</tbody>
+      </table>
+
+      <table class="kop" style="margin-top:24px;">
+        <tr>
+          <td style="width:55%;">&nbsp;</td>
+          <td style="width:45%; text-align:center;">
+            ${esc(settings.schoolCity || 'Pangkajene')}, ${esc(formattedDate)}<br/>
+            <strong>${esc(record.supervisorRole || 'Pengawas Sekolah')},</strong>
+            <div style="height:56px;">&nbsp;</div>
+            <strong><u>${esc(record.supervisorName || settings.supervisorName || '................................')}</u></strong><br/>
+            NIP. ${esc(record.supervisorNip || settings.supervisorNip || '-')}
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const safeName = (record.teacherName || 'Guru').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 35);
+  a.download = `Empat_Wajah_Guru_${safeName}_${record.date}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 
 
 

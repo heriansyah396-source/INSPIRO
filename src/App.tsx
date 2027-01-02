@@ -43,6 +43,7 @@ import { SynthesisContributionView } from './components/SynthesisContributionVie
 import { RppReviewView } from './components/RppReviewView';
 import { ConstructiveAlignmentView } from './components/ConstructiveAlignmentView';
 import { MasdaArticulationView } from './components/MasdaArticulationView';
+import { EmpatWajahGuruView } from './components/EmpatWajahGuruView';
 import {
   AppSettings,
   SupervisionRecord,
@@ -65,7 +66,8 @@ import {
   SynthesisContributionRecord,
   RppReviewRecord,
   ConstructiveAlignmentRecord,
-  MasdaArticulationRecord
+  MasdaArticulationRecord,
+  EmpatWajahGuruRecord
 } from './types/inspiro';
 import {
   addTeacher,
@@ -144,7 +146,11 @@ import {
   getMasdaArticulationRecords,
   saveMasdaArticulationRecord,
   saveMasdaArticulationRecords,
-  deleteMasdaArticulationRecord
+  deleteMasdaArticulationRecord,
+  getEmpatWajahGuruRecords,
+  saveEmpatWajahGuruRecord,
+  saveEmpatWajahGuruRecords,
+  deleteEmpatWajahGuruRecord
 } from './utils/storage';
 import {
   auth,
@@ -182,6 +188,9 @@ import {
   syncMasdaArticulationToCloud,
   deleteMasdaArticulationFromCloud,
   fetchCloudMasdaArticulations,
+  syncEmpatWajahGuruToCloud,
+  deleteEmpatWajahGuruFromCloud,
+  fetchCloudEmpatWajahGuru,
   UserRoleProfile
 } from './services/firebase';
 
@@ -220,6 +229,9 @@ export default function App() {
   );
   const [masdaRecords, setMasdaRecords] = useState<MasdaArticulationRecord[]>(() =>
     getMasdaArticulationRecords()
+  );
+  const [empatWajahRecords, setEmpatWajahRecords] = useState<EmpatWajahGuruRecord[]>(() =>
+    getEmpatWajahGuruRecords()
   );
   const [selectedSwotPrincipalId, setSelectedSwotPrincipalId] = useState<string | undefined>(undefined);
   const [settings, setSettings] = useState<AppSettings>(getSettings());
@@ -287,6 +299,7 @@ export default function App() {
     setRppReviews(getRppReviewRecords());
     setConstructiveAlignments(getConstructiveAlignmentRecords());
     setMasdaRecords(getMasdaArticulationRecords());
+    setEmpatWajahRecords(getEmpatWajahGuruRecords());
     setSettings(getSettings());
   }, []);
 
@@ -455,6 +468,19 @@ export default function App() {
           cloudMasda.forEach((r) => map.set(r.id, r));
           const merged = Array.from(map.values());
           saveMasdaArticulationRecords(merged);
+          return merged;
+        });
+      }
+
+      // 13. Sync Empat Wajah Guru Records from Cloud
+      const cloudEmpatWajah = await fetchCloudEmpatWajahGuru();
+      if (cloudEmpatWajah && cloudEmpatWajah.length > 0) {
+        setEmpatWajahRecords((prev) => {
+          const map = new Map<string, EmpatWajahGuruRecord>();
+          prev.forEach((r) => map.set(r.id, r));
+          cloudEmpatWajah.forEach((r) => map.set(r.id, r));
+          const merged = Array.from(map.values());
+          saveEmpatWajahGuruRecords(merged);
           return merged;
         });
       }
@@ -983,6 +1009,32 @@ export default function App() {
     });
   };
 
+  // Handlers: Empat Wajah Guru
+  const handleSaveEmpatWajahGuru = async (record: EmpatWajahGuruRecord) => {
+    saveEmpatWajahGuruRecord(record);
+    refreshData();
+    await syncEmpatWajahGuruToCloud(record).catch((err) =>
+      console.warn('Cloud sync Empat Wajah Guru:', err)
+    );
+  };
+
+  const handleDeleteEmpatWajahGuru = (id: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: 'Hapus Pemetaan Empat Wajah Guru?',
+      message: 'Apakah Anda yakin ingin menghapus catatan pemetaan reflektif ini dari arsip dan Cloud?',
+      onConfirm: () => {
+        deleteEmpatWajahGuruRecord(id);
+        deleteEmpatWajahGuruFromCloud(id).catch((err) =>
+          console.warn('Cloud delete Empat Wajah Guru:', err)
+        );
+        refreshData();
+        setConfirmModal(null);
+        showToast('Pemetaan Dihapus', 'Catatan Empat Wajah Guru berhasil dihapus.', 'info');
+      }
+    });
+  };
+
   // Active Record for detail view
   const activeRecord =
     supervisions.find((s) => s.id === selectedSupervisionId) || supervisions[0];
@@ -1366,6 +1418,21 @@ export default function App() {
                   onStartSupervision={(teacherId) => handleStartNewSupervision(teacherId)}
                   onNavigateToCoaching={() => setCurrentTab('coaching')}
                   onUpdateSettings={handleSaveSettings}
+                  showToast={showToast}
+                />
+              )}
+
+              {/* Tab: Empat Wajah Guru (Pemetaan Kecenderungan Profesional & Pendampingan Reflektif) */}
+              {currentTab === 'empat-wajah-guru' && (
+                <EmpatWajahGuruView
+                  records={empatWajahRecords}
+                  teachers={teachers}
+                  supervisions={supervisions}
+                  settings={settings}
+                  onSaveRecord={handleSaveEmpatWajahGuru}
+                  onDeleteRecord={handleDeleteEmpatWajahGuru}
+                  onNavigateToCoaching={() => setCurrentTab('coaching')}
+                  onNavigateToMasda={() => setCurrentTab('masda-articulation')}
                   showToast={showToast}
                 />
               )}

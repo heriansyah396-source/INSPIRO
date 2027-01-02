@@ -208,6 +208,35 @@ service cloud.firestore {
       allow delete: if isValidId(recordId);
     }
 
+    function isValidEmpatWajahGuru(data) {
+      return data.keys().hasAll([
+          'id', 'teacherName', 'schoolName', 'date', 'suggestedTendency',
+          'verifiedTendency', 'inisiatifIndex', 'reflektifIndex',
+          'verificationStatus', 'teacherAgreement', 'supervisorName',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && data.teacherName is string && data.teacherName.size() > 0 && data.teacherName.size() <= 150
+        && data.schoolName is string && data.schoolName.size() <= 200
+        && data.date is string && data.date.size() <= 30
+        && data.suggestedTendency in ['lokomotif', 'robot', 'penjaga_gawang', 'kartu_mati']
+        && data.verifiedTendency in ['lokomotif', 'robot', 'penjaga_gawang', 'kartu_mati']
+        && data.inisiatifIndex is number && data.inisiatifIndex >= 0 && data.inisiatifIndex <= 4
+        && data.reflektifIndex is number && data.reflektifIndex >= 0 && data.reflektifIndex <= 4
+        && data.verificationStatus in ['indikasi_sementara', 'terverifikasi_dialog']
+        && data.teacherAgreement in ['sepakat', 'perlu_penyesuaian', 'belum_dialog']
+        && data.supervisorName is string && data.supervisorName.size() <= 150
+        && data.status in ['draft', 'aktif', 'terverifikasi']
+        && (!('monitoringLogs' in data) || (data.monitoringLogs is list && data.monitoringLogs.size() <= 50));
+    }
+
+    // Empat Wajah Guru: Pemetaan Kecenderungan Profesional & Strategi Pendampingan
+    match /empat_wajah_guru/{recordId} {
+      allow read: if true;
+      allow create, update: if isValidId(recordId) && isValidEmpatWajahGuru(request.resource.data);
+      allow delete: if isValidId(recordId);
+    }
+
     // Default deny catch-all for any other path
     match /{document=**} {
       allow read, write: if false;

@@ -30,7 +30,7 @@ import {
 import firebaseConfig from '@/firebase-applet-config.json';
 
 export { onAuthStateChanged };
-import { SupervisionRecord, Teacher, Principal, ManagerialEvaluationRecord, AppSettings, PMReport, ManagedAccount, VisitAgenda, MoralFeedbackRecord, SynthesisContributionRecord, RppReviewRecord, ConstructiveAlignmentRecord, MasdaArticulationRecord } from '../types/inspiro';
+import { SupervisionRecord, Teacher, Principal, ManagerialEvaluationRecord, AppSettings, PMReport, ManagedAccount, VisitAgenda, MoralFeedbackRecord, SynthesisContributionRecord, RppReviewRecord, ConstructiveAlignmentRecord, MasdaArticulationRecord, EmpatWajahGuruRecord } from '../types/inspiro';
 
 // Initialize Firebase App
 export const app = initializeApp(firebaseConfig);
@@ -666,4 +666,40 @@ export async function fetchCloudMasdaArticulations(): Promise<MasdaArticulationR
     return [];
   }
 }
+
+// 14. Cloud Empat Wajah Guru Sync
+export async function syncEmpatWajahGuruToCloud(record: EmpatWajahGuruRecord): Promise<void> {
+  const path = `empat_wajah_guru/${record.id}`;
+  try {
+    const cleanRecord = JSON.parse(JSON.stringify(record));
+    await setDoc(doc(db, 'empat_wajah_guru', record.id), cleanRecord);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteEmpatWajahGuruFromCloud(id: string): Promise<void> {
+  const path = `empat_wajah_guru/${id}`;
+  try {
+    await deleteDoc(doc(db, 'empat_wajah_guru', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function fetchCloudEmpatWajahGuru(): Promise<EmpatWajahGuruRecord[]> {
+  const path = 'empat_wajah_guru';
+  try {
+    const snap = await getDocs(collection(db, 'empat_wajah_guru'));
+    const list: EmpatWajahGuruRecord[] = [];
+    snap.forEach((d) => {
+      list.push(d.data() as EmpatWajahGuruRecord);
+    });
+    return list;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}
+
 

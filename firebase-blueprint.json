@@ -440,6 +440,30 @@
         "updatedAt": { "type": "string", "maxLength": 60 }
       },
       "required": ["id", "title", "context", "date", "schoolName", "targetRole", "targetName", "masalah", "alasan", "alasanStatus", "sumberBukti", "dampak", "aksi", "supervisorName", "status", "createdAt", "updatedAt"]
+    },
+    "EmpatWajahGuruEntity": {
+      "title": "EmpatWajahGuruEntity",
+      "description": "Reflective mapping of teacher professional tendencies (Guru Lokomotif, Robot, Penjaga Gawang, Kartu Mati) with observation, self-reflection, root cause diagnosis, mentoring plan, and transformation monitoring.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "teacherName": { "type": "string", "maxLength": 150 },
+        "teacherNip": { "type": "string", "maxLength": 60 },
+        "schoolName": { "type": "string", "maxLength": 200 },
+        "subjectAndGrade": { "type": "string", "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 30 },
+        "suggestedTendency": { "type": "string", "enum": ["lokomotif", "robot", "penjaga_gawang", "kartu_mati"] },
+        "verifiedTendency": { "type": "string", "enum": ["lokomotif", "robot", "penjaga_gawang", "kartu_mati"] },
+        "inisiatifIndex": { "type": "number" },
+        "reflektifIndex": { "type": "number" },
+        "verificationStatus": { "type": "string", "enum": ["indikasi_sementara", "terverifikasi_dialog"] },
+        "teacherAgreement": { "type": "string", "enum": ["sepakat", "perlu_penyesuaian", "belum_dialog"] },
+        "supervisorName": { "type": "string", "maxLength": 150 },
+        "status": { "type": "string", "enum": ["draft", "aktif", "terverifikasi"] },
+        "createdAt": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "maxLength": 60 }
+      },
+      "required": ["id", "teacherName", "schoolName", "date", "suggestedTendency", "verifiedTendency", "inisiatifIndex", "reflektifIndex", "verificationStatus", "teacherAgreement", "supervisorName", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -496,6 +520,12 @@
         "$ref": "#/entities/MasdaArticulationEntity"
       },
       "description": "MASDA evidence-based supervisory articulation scripts and cue cards."
+    },
+    "/empat_wajah_guru/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/EmpatWajahGuruEntity"
+      },
+      "description": "Empat Wajah Guru reflective mapping, root cause analysis, mentoring recommendations, and transformation monitoring."
     }
   }
 }
