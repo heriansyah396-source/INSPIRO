@@ -464,6 +464,28 @@
         "updatedAt": { "type": "string", "maxLength": 60 }
       },
       "required": ["id", "teacherName", "schoolName", "date", "suggestedTendency", "verifiedTendency", "inisiatifIndex", "reflektifIndex", "verificationStatus", "teacherAgreement", "supervisorName", "status", "createdAt", "updatedAt"]
+    },
+    "ProfessionalBoundaryEntity": {
+      "title": "ProfessionalBoundaryEntity",
+      "description": "Supervisor self-reflection record balancing relational warmth and professional boundaries (familiarity breeds contempt).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 30 },
+        "schoolName": { "type": "string", "maxLength": 200 },
+        "targetRole": { "type": "string", "enum": ["Kepala Sekolah Binaan", "Guru Binaan", "Komunitas Belajar (Kombel)"] },
+        "targetName": { "type": "string", "maxLength": 150 },
+        "warmthIndex": { "type": "number" },
+        "boundaryIndex": { "type": "number" },
+        "quadrant": { "type": "string", "enum": ["hangat_berbatas", "terlalu_akrab", "kaku_berjarak", "acuh_terputus"] },
+        "biasScore": { "type": "number" },
+        "biasLevel": { "type": "string", "enum": ["rendah", "waspada", "tinggi"] },
+        "supervisorName": { "type": "string", "maxLength": 150 },
+        "status": { "type": "string", "enum": ["draft", "selesai"] },
+        "createdAt": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "maxLength": 60 }
+      },
+      "required": ["id", "date", "schoolName", "targetRole", "targetName", "warmthIndex", "boundaryIndex", "quadrant", "biasScore", "biasLevel", "supervisorName", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -526,6 +548,12 @@
         "$ref": "#/entities/EmpatWajahGuruEntity"
       },
       "description": "Empat Wajah Guru reflective mapping, root cause analysis, mentoring recommendations, and transformation monitoring."
+    },
+    "/professional_boundaries/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/ProfessionalBoundaryEntity"
+      },
+      "description": "Kompas Batas Profesional supervisor self-reflection logs and bias alerts."
     }
   }
 }

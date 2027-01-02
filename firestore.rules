@@ -237,6 +237,33 @@ service cloud.firestore {
       allow delete: if isValidId(recordId);
     }
 
+    function isValidProfessionalBoundary(data) {
+      return data.keys().hasAll([
+          'id', 'date', 'schoolName', 'targetRole', 'targetName',
+          'warmthIndex', 'boundaryIndex', 'quadrant', 'biasScore',
+          'biasLevel', 'supervisorName', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && data.date is string && data.date.size() <= 30
+        && data.schoolName is string && data.schoolName.size() <= 200
+        && data.targetRole in ['Kepala Sekolah Binaan', 'Guru Binaan', 'Komunitas Belajar (Kombel)']
+        && data.targetName is string && data.targetName.size() > 0 && data.targetName.size() <= 150
+        && data.warmthIndex is number && data.warmthIndex >= 0 && data.warmthIndex <= 4
+        && data.boundaryIndex is number && data.boundaryIndex >= 0 && data.boundaryIndex <= 4
+        && data.quadrant in ['hangat_berbatas', 'terlalu_akrab', 'kaku_berjarak', 'acuh_terputus']
+        && data.biasScore is number && data.biasScore >= 0 && data.biasScore <= 3
+        && data.biasLevel in ['rendah', 'waspada', 'tinggi']
+        && data.supervisorName is string && data.supervisorName.size() <= 150
+        && data.status in ['draft', 'selesai'];
+    }
+
+    // Kompas Batas Profesional (Warmth with Boundaries)
+    match /professional_boundaries/{recordId} {
+      allow read: if true;
+      allow create, update: if isValidId(recordId) && isValidProfessionalBoundary(request.resource.data);
+      allow delete: if isValidId(recordId);
+    }
+
     // Default deny catch-all for any other path
     match /{document=**} {
       allow read, write: if false;

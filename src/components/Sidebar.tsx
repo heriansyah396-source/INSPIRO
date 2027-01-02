@@ -35,7 +35,8 @@ import {
   FileCheck2,
   GitCompareArrows,
   Megaphone,
-  Shapes
+  Shapes,
+  Anchor
 } from 'lucide-react';
 import { SupervisionRecord, PMReport } from '../types/inspiro';
 import { RadarChartWidget } from './RadarChartWidget';
@@ -68,6 +69,7 @@ export type NavTab =
   | 'quality-map'
   | 'growth-tracker'
   | 'moral-feedback'
+  | 'professional-boundaries'
   | 'synthesis-contribution'
   | 'settings';
 
@@ -269,6 +271,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Refleksi 360° & Pesan Moral',
       icon: MessageSquareHeart,
       badge: 'Suara Hati'
+    },
+    {
+      id: 'professional-boundaries' as NavTab,
+      label: 'Kompas Batas Profesional',
+      icon: Anchor,
+      badge: 'Wibawa'
     },
     {
       id: 'synthesis-contribution' as NavTab,

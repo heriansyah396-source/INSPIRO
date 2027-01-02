@@ -30,7 +30,7 @@ import {
 import firebaseConfig from '@/firebase-applet-config.json';
 
 export { onAuthStateChanged };
-import { SupervisionRecord, Teacher, Principal, ManagerialEvaluationRecord, AppSettings, PMReport, ManagedAccount, VisitAgenda, MoralFeedbackRecord, SynthesisContributionRecord, RppReviewRecord, ConstructiveAlignmentRecord, MasdaArticulationRecord, EmpatWajahGuruRecord } from '../types/inspiro';
+import { SupervisionRecord, Teacher, Principal, ManagerialEvaluationRecord, AppSettings, PMReport, ManagedAccount, VisitAgenda, MoralFeedbackRecord, SynthesisContributionRecord, RppReviewRecord, ConstructiveAlignmentRecord, MasdaArticulationRecord, EmpatWajahGuruRecord, ProfessionalBoundaryRecord } from '../types/inspiro';
 
 // Initialize Firebase App
 export const app = initializeApp(firebaseConfig);
@@ -701,5 +701,41 @@ export async function fetchCloudEmpatWajahGuru(): Promise<EmpatWajahGuruRecord[]
     return [];
   }
 }
+
+// 15. Cloud Kompas Batas Profesional Sync
+export async function syncProfessionalBoundaryToCloud(record: ProfessionalBoundaryRecord): Promise<void> {
+  const path = `professional_boundaries/${record.id}`;
+  try {
+    const cleanRecord = JSON.parse(JSON.stringify(record));
+    await setDoc(doc(db, 'professional_boundaries', record.id), cleanRecord);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteProfessionalBoundaryFromCloud(id: string): Promise<void> {
+  const path = `professional_boundaries/${id}`;
+  try {
+    await deleteDoc(doc(db, 'professional_boundaries', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function fetchCloudProfessionalBoundaries(): Promise<ProfessionalBoundaryRecord[]> {
+  const path = 'professional_boundaries';
+  try {
+    const snap = await getDocs(collection(db, 'professional_boundaries'));
+    const list: ProfessionalBoundaryRecord[] = [];
+    snap.forEach((d) => {
+      list.push(d.data() as ProfessionalBoundaryRecord);
+    });
+    return list;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}
+
 
 

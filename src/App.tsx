@@ -44,6 +44,7 @@ import { RppReviewView } from './components/RppReviewView';
 import { ConstructiveAlignmentView } from './components/ConstructiveAlignmentView';
 import { MasdaArticulationView } from './components/MasdaArticulationView';
 import { EmpatWajahGuruView } from './components/EmpatWajahGuruView';
+import { ProfessionalBoundaryView } from './components/ProfessionalBoundaryView';
 import {
   AppSettings,
   SupervisionRecord,
@@ -67,7 +68,8 @@ import {
   RppReviewRecord,
   ConstructiveAlignmentRecord,
   MasdaArticulationRecord,
-  EmpatWajahGuruRecord
+  EmpatWajahGuruRecord,
+  ProfessionalBoundaryRecord
 } from './types/inspiro';
 import {
   addTeacher,
@@ -150,7 +152,11 @@ import {
   getEmpatWajahGuruRecords,
   saveEmpatWajahGuruRecord,
   saveEmpatWajahGuruRecords,
-  deleteEmpatWajahGuruRecord
+  deleteEmpatWajahGuruRecord,
+  getProfessionalBoundaryRecords,
+  saveProfessionalBoundaryRecord,
+  saveProfessionalBoundaryRecords,
+  deleteProfessionalBoundaryRecord
 } from './utils/storage';
 import {
   auth,
@@ -191,6 +197,9 @@ import {
   syncEmpatWajahGuruToCloud,
   deleteEmpatWajahGuruFromCloud,
   fetchCloudEmpatWajahGuru,
+  syncProfessionalBoundaryToCloud,
+  deleteProfessionalBoundaryFromCloud,
+  fetchCloudProfessionalBoundaries,
   UserRoleProfile
 } from './services/firebase';
 
@@ -232,6 +241,9 @@ export default function App() {
   );
   const [empatWajahRecords, setEmpatWajahRecords] = useState<EmpatWajahGuruRecord[]>(() =>
     getEmpatWajahGuruRecords()
+  );
+  const [boundaryRecords, setBoundaryRecords] = useState<ProfessionalBoundaryRecord[]>(() =>
+    getProfessionalBoundaryRecords()
   );
   const [selectedSwotPrincipalId, setSelectedSwotPrincipalId] = useState<string | undefined>(undefined);
   const [settings, setSettings] = useState<AppSettings>(getSettings());
@@ -300,6 +312,7 @@ export default function App() {
     setConstructiveAlignments(getConstructiveAlignmentRecords());
     setMasdaRecords(getMasdaArticulationRecords());
     setEmpatWajahRecords(getEmpatWajahGuruRecords());
+    setBoundaryRecords(getProfessionalBoundaryRecords());
     setSettings(getSettings());
   }, []);
 
@@ -481,6 +494,19 @@ export default function App() {
           cloudEmpatWajah.forEach((r) => map.set(r.id, r));
           const merged = Array.from(map.values());
           saveEmpatWajahGuruRecords(merged);
+          return merged;
+        });
+      }
+
+      // 14. Sync Professional Boundaries (Kompas Batas Profesional) from Cloud
+      const cloudBoundaries = await fetchCloudProfessionalBoundaries();
+      if (cloudBoundaries && cloudBoundaries.length > 0) {
+        setBoundaryRecords((prev) => {
+          const map = new Map<string, ProfessionalBoundaryRecord>();
+          prev.forEach((r) => map.set(r.id, r));
+          cloudBoundaries.forEach((r) => map.set(r.id, r));
+          const merged = Array.from(map.values());
+          saveProfessionalBoundaryRecords(merged);
           return merged;
         });
       }
@@ -1031,6 +1057,32 @@ export default function App() {
         refreshData();
         setConfirmModal(null);
         showToast('Pemetaan Dihapus', 'Catatan Empat Wajah Guru berhasil dihapus.', 'info');
+      }
+    });
+  };
+
+  // Handlers: Kompas Batas Profesional (Warmth with Boundaries)
+  const handleSaveProfessionalBoundary = async (record: ProfessionalBoundaryRecord) => {
+    saveProfessionalBoundaryRecord(record);
+    refreshData();
+    await syncProfessionalBoundaryToCloud(record).catch((err) =>
+      console.warn('Cloud sync professional boundary:', err)
+    );
+  };
+
+  const handleDeleteProfessionalBoundary = (id: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: 'Hapus Refleksi Batas Profesional?',
+      message: 'Apakah Anda yakin ingin menghapus catatan Kompas Batas Profesional ini dari arsip dan Cloud?',
+      onConfirm: () => {
+        deleteProfessionalBoundaryRecord(id);
+        deleteProfessionalBoundaryFromCloud(id).catch((err) =>
+          console.warn('Cloud delete professional boundary:', err)
+        );
+        refreshData();
+        setConfirmModal(null);
+        showToast('Catatan Dihapus', 'Refleksi Kompas Batas Profesional berhasil dihapus.', 'info');
       }
     });
   };
@@ -1613,6 +1665,20 @@ export default function App() {
                     handleSaveMoralFeedback(rec);
                   }}
                   onDeleteRecord={handleDeleteMoralFeedback}
+                  showToast={showToast}
+                />
+              )}
+
+              {/* Tab: Kompas Batas Profesional (Warmth with Boundaries) */}
+              {currentTab === 'professional-boundaries' && (
+                <ProfessionalBoundaryView
+                  records={boundaryRecords}
+                  principals={principals}
+                  settings={settings}
+                  onSaveRecord={handleSaveProfessionalBoundary}
+                  onDeleteRecord={handleDeleteProfessionalBoundary}
+                  onNavigateToMasda={() => setCurrentTab('masda-articulation')}
+                  onNavigateToMoralFeedback={() => setCurrentTab('moral-feedback')}
                   showToast={showToast}
                 />
               )}

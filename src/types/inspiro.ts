@@ -4157,6 +4157,319 @@ export function calculateEmpatWajahAnalysis(record: {
   };
 }
 
+// ==========================================
+// KOMPAS BATAS PROFESIONAL
+// (Refleksi "Familiarity Breeds Contempt" — Warmth with Boundaries)
+// ==========================================
+
+export type BoundaryQuadrantId =
+  | 'hangat_berbatas'
+  | 'terlalu_akrab'
+  | 'kaku_berjarak'
+  | 'acuh_terputus';
+
+export type BoundaryBiasLevel = 'rendah' | 'waspada' | 'tinggi';
+
+export type BoundaryRelationTarget =
+  | 'Kepala Sekolah Binaan'
+  | 'Guru Binaan'
+  | 'Komunitas Belajar (Kombel)';
+
+export const BOUNDARY_PRINCIPLE_NOTE =
+  'Berpijak pada refleksi "familiarity breeds contempt" (keakraban yang berlebihan dapat mengurangi rasa hormat atau membuat hal penting dianggap biasa saja), fitur ini bukan untuk menjauhi guru dan kepala sekolah, melainkan menjaga keseimbangan: hangat dalam sikap, tegas dalam standar, dan bermartabat dalam relasi (Warmth with Boundaries).';
+
+export const BOUNDARY_QUADRANT_META: Record<
+  BoundaryQuadrantId,
+  {
+    id: BoundaryQuadrantId;
+    label: string;
+    shortLabel: string;
+    description: string;
+    riskNote: string;
+    recommendation: string;
+    accentHex: string;
+  }
+> = {
+  hangat_berbatas: {
+    id: 'hangat_berbatas',
+    label: 'Hangat & Berbatas Profesional',
+    shortLabel: 'Zona Ideal',
+    description:
+      'Relasi terasa dekat, aman, dan saling menghargai, namun tujuan supervisi, objektivitas temuan, serta akuntabilitas tindak lanjut tetap terjaga jelas.',
+    riskNote: 'Tetap rawat kesegaran makna kunjungan agar tidak berubah menjadi rutinitas biasa.',
+    recommendation:
+      'Pertahankan keseimbangan ini; hadirkan variasi pertanyaan reflektif dan apresiasi berbasis bukti pada setiap kunjungan.',
+    accentHex: '#059669'
+  },
+  terlalu_akrab: {
+    id: 'terlalu_akrab',
+    label: 'Terlalu Akrab Tanpa Batas',
+    shortLabel: 'Bias Keakraban',
+    description:
+      'Kehangatan tinggi namun batas profesional mulai kabur—muncul rasa sungkan, temuan melunak, atau kesepakatan perbaikan mudah ditunda.',
+    riskNote:
+      'Risiko "familiarity breeds contempt": peran pengawas dan agenda perbaikan berpotensi dianggap biasa saja.',
+    recommendation:
+      'Kembalikan struktur agenda kunjungan, sampaikan bukti objektif tanpa melunakkan fakta, dan tetapkan tenggat tindak lanjut dengan santun.',
+    accentHex: '#d97706'
+  },
+  kaku_berjarak: {
+    id: 'kaku_berjarak',
+    label: 'Kaku & Berjarak',
+    shortLabel: 'Terlalu Formal',
+    description:
+      'Standar dan ketegasan tinggi tetapi kehangatan relasi rendah—guru atau kepala sekolah bisa merasa dinilai, cemas, atau menutup masalah nyata.',
+    riskNote: 'Risiko kepatuhan semu: perubahan hanya dilakukan saat ada kunjungan pengawas.',
+    recommendation:
+      'Awali kunjungan dengan mendengarkan konteks sekolah secara empatik dan apresiasi upaya kecil sebelum masuk ke catatan perbaikan.',
+    accentHex: '#2563eb'
+  },
+  acuh_terputus: {
+    id: 'acuh_terputus',
+    label: 'Acuh / Terputus',
+    shortLabel: 'Perlu Rekoneksi',
+    description:
+      'Baik kehangatan relasi maupun ketegasan standar berada pada tingkat rendah sehingga pendampingan kehilangan pengaruh dan kepercayaan.',
+    riskNote: 'Risiko keterputusan peran kepengawasan dari kebutuhan nyata satuan pendidikan.',
+    recommendation:
+      'Lakukan kunjungan rekoneksi satu-lawan-satu untuk mendengar kebutuhan mendesak sekolah dan menyepakati ulang kontrak pendampingan.',
+    accentHex: '#be123c'
+  }
+};
+
+export interface BoundaryReflectionItem {
+  code: string;
+  axis: 'x_warmth' | 'y_boundary';
+  label: string;
+  statement: string;
+}
+
+export const BOUNDARY_REFLECTION_ITEMS: BoundaryReflectionItem[] = [
+  {
+    code: 'W-1',
+    axis: 'x_warmth',
+    label: 'Mendengarkan Utuh',
+    statement: 'Saya mendengarkan cerita dan konteks guru/kepala sekolah tanpa memotong atau terburu-buru menghakimi.'
+  },
+  {
+    code: 'W-2',
+    axis: 'x_warmth',
+    label: 'Menjaga Martabat',
+    statement: 'Bahasa saya memuliakan profesi dan menjaga perasaan lawan bicara saat membahas kekurangan.'
+  },
+  {
+    code: 'W-3',
+    axis: 'x_warmth',
+    label: 'Rasa Aman Psikologis',
+    statement: 'Guru/kepala sekolah tampak nyaman mengakui tantangan nyata tanpa rasa takut.'
+  },
+  {
+    code: 'W-4',
+    axis: 'x_warmth',
+    label: 'Hadir Mendukung',
+    statement: 'Saya memberikan apresiasi spesifik atas usaha nyata, bukan hanya mencari kekurangan.'
+  },
+  {
+    code: 'W-5',
+    axis: 'x_warmth',
+    label: 'Empati Kontekstual',
+    statement: 'Saya memahami kondisi nyata, beban kerja, dan keterbatasan sekolah sebelum memberi arahan.'
+  },
+  {
+    code: 'W-6',
+    axis: 'x_warmth',
+    label: 'Kerendahan Hati',
+    statement: 'Saya terbuka menerima masukan balik dari guru/kepala sekolah dan mengakui keterbatasan secara tulus.'
+  },
+  {
+    code: 'B-1',
+    axis: 'y_boundary',
+    label: 'Objektivitas Temuan',
+    statement: 'Saya menyampaikan fakta dan skor apa adanya tanpa melunakkan temuan karena rasa sungkan.'
+  },
+  {
+    code: 'B-2',
+    axis: 'y_boundary',
+    label: 'Disiplin Agenda',
+    statement: 'Porsi waktu kunjungan didominasi telaah bukti belajar murid, bukan sekadar obrolan santai.'
+  },
+  {
+    code: 'B-3',
+    axis: 'y_boundary',
+    label: 'Akuntabilitas RTL',
+    statement: 'Saya menagih kesepakatan tindak lanjut secara konsisten sesuai jadwal yang disepakati bersama.'
+  },
+  {
+    code: 'B-4',
+    axis: 'y_boundary',
+    label: 'Pemisahan Peran',
+    statement: 'Saya memisahkan dengan tegas kedekatan pribadi/silaturahmi dari penilaian profesional.'
+  },
+  {
+    code: 'B-5',
+    axis: 'y_boundary',
+    label: 'Konsistensi Keadilan',
+    statement: 'Saya menerapkan ukuran mutu dan perlakuan profesional yang sama adilnya pada semua sekolah binaan.'
+  },
+  {
+    code: 'B-6',
+    axis: 'y_boundary',
+    label: 'Etika & Marwah Peran',
+    statement: 'Saya menjaga etika komunikasi (luring maupun grup pesan) agar santun, terstruktur, dan bebas candaan yang mengaburkan peran.'
+  }
+];
+
+export const BOUNDARY_BIAS_SIGNALS: Array<{
+  key: 'softenedScore' | 'chatDominated' | 'delayedRtlNoAction';
+  question: string;
+  helper: string;
+}> = [
+  {
+    key: 'softenedScore',
+    question: 'Pernah melunakkan skor atau catatan temuan karena tidak enak hati?',
+    helper: 'Tanda klasik bias sungkan akibat kedekatan personal.'
+  },
+  {
+    key: 'chatDominated',
+    question: 'Kunjungan terakhir lebih banyak obrolan santai dibanding telaah bukti?',
+    helper: 'Tanda normalisasi kunjungan sehingga fungsi supervisi memudar.'
+  },
+  {
+    key: 'delayedRtlNoAction',
+    question: 'Ada kesepakatan tindak lanjut yang tertunda tanpa teguran profesional?',
+    helper: 'Tanda batas akuntabilitas mulai melemah.'
+  }
+];
+
+export interface BoundaryRecoveryProtocol {
+  id: string;
+  situation: string;
+  contextLabel: string;
+  script: string;
+  masdaHint: string;
+}
+
+export const BOUNDARY_RECOVERY_PROTOCOLS: BoundaryRecoveryProtocol[] = [
+  {
+    id: 'prot-1',
+    situation: 'Mengembalikan fokus rapat dari obrolan santai ke bukti belajar murid',
+    contextLabel: 'Disiplin Agenda',
+    script:
+      '“Terima kasih atas suasana hangatnya hari ini. Supaya kunjungan kita tetap memberi manfaat nyata bagi murid, mari kita sisakan 30 menit ke depan khusus untuk menelaah bukti pembelajaran dan menyepakati satu langkah perbaikan.”',
+    masdaHint: 'Hangat di awal → Batas waktu jelas → Fokus bukti.'
+  },
+  {
+    id: 'prot-2',
+    situation: 'Menyampaikan temuan kurang baik kepada kepala sekolah yang sudah sangat akrab',
+    contextLabel: 'Objektivitas Relasi',
+    script:
+      '“Justru karena saya sangat menghargai hubungan baik kita, saya perlu jujur menyampaikan data apa adanya. Dari hasil telaah terakhir, ada satu area yang masih perlu kita perkuat bersama agar tidak merugikan mutu layanan murid.”',
+    masdaHint: 'Gunakan kedekatan untuk memperkuat kejujuran, bukan menutupi fakta.'
+  },
+  {
+    id: 'prot-3',
+    situation: 'Menegur halus tindak lanjut supervisi yang berulang kali tertunda',
+    contextLabel: 'Akuntabilitas RTL',
+    script:
+      '“Pada pertemuan sebelumnya kita sudah sepakat menerapkan tindak lanjut ini. Dari catatan hari ini belum terlihat progresnya—boleh kita bedah sebentar apa kendala utamanya, lalu kita kunci tenggat baru yang realistis dan terukur?”',
+    masdaHint: 'Tenang, berbasis fakta tanggal/kesepakatan, tanpa menyalahkan pribadi.'
+  },
+  {
+    id: 'prot-4',
+    situation: 'Menolak secara elegan permintaan pelonggaran skor atau administrasi',
+    contextLabel: 'Integritas Standar',
+    script:
+      '“Saya memahami situasinya tidak mudah, dan kita tetap bisa mencari dukungan agar prosesnya terasa lebih ringan. Namun untuk pencatatan skor, saya wajib menjaga konsistensi standar agar data perbaikan sekolah kita tetap valid dan adil bagi semua.”',
+    masdaHint: 'Empati pada beban → Tegas pada prinsip keadilan dan validitas data.'
+  },
+  {
+    id: 'prot-5',
+    situation: 'Memulihkan makna kunjungan rutin agar tidak dianggap biasa saja',
+    contextLabel: 'Pencegahan Normalisasi',
+    script:
+      '“Agar kunjungan kali ini tidak terasa seperti rutinitas biasa, hari ini kita fokus pada satu pertanyaan kunci saja: perubahan kecil apa yang paling terasa dampaknya bagi murid sejak pertemuan terakhir kita?”',
+    masdaHint: 'Satu fokus tajam menghidupkan kembali kewibawaan dan kebermaknaan.'
+  }
+];
+
+export interface ProfessionalBoundaryRecord {
+  id: string;
+  date: string;
+  schoolName: string;
+  targetRole: BoundaryRelationTarget;
+  targetName: string;
+  visitFrequencyNote: string; // misal: "Sangat sering (2x sebulan / kenal > 3 tahun)"
+
+  // 12 Indikator (W-1 s.d. W-6 & B-1 s.d. B-6, skala 1-4)
+  scores: Record<string, number>;
+  warmthIndex: number; // Sumbu X (1.0 - 4.0)
+  boundaryIndex: number; // Sumbu Y (1.0 - 4.0)
+  quadrant: BoundaryQuadrantId;
+
+  // Detektor Bias Keakraban
+  biasSignals: {
+    softenedScore: boolean;
+    chatDominated: boolean;
+    delayedRtlNoAction: boolean;
+  };
+  biasScore: number; // 0 - 3
+  biasLevel: BoundaryBiasLevel;
+
+  // Refleksi & Protokol Pemulihan
+  personalReflection: string;
+  boundaryAdjustmentPlan: string;
+  selectedProtocolId?: string;
+  nextVisitCommitment: string;
+
+  supervisorName: string;
+  supervisorNip: string;
+  status: 'draft' | 'selesai';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function calculateBoundaryMetrics(record: {
+  scores: Record<string, number>;
+  biasSignals: {
+    softenedScore: boolean;
+    chatDominated: boolean;
+    delayedRtlNoAction: boolean;
+  };
+}) {
+  const avgAxis = (axis: 'x_warmth' | 'y_boundary') => {
+    const items = BOUNDARY_REFLECTION_ITEMS.filter((i) => i.axis === axis);
+    const vals = items.map((i) => Number(record.scores[i.code] || 0)).filter((v) => v >= 1 && v <= 4);
+    if (vals.length === 0) return 0;
+    return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100;
+  };
+
+  const warmthIndex = avgAxis('x_warmth');
+  const boundaryIndex = avgAxis('y_boundary');
+
+  let quadrant: BoundaryQuadrantId;
+  if (warmthIndex >= 2.75 && boundaryIndex >= 2.75) quadrant = 'hangat_berbatas';
+  else if (warmthIndex >= 2.75 && boundaryIndex < 2.75) quadrant = 'terlalu_akrab';
+  else if (warmthIndex < 2.75 && boundaryIndex >= 2.75) quadrant = 'kaku_berjarak';
+  else quadrant = 'acuh_terputus';
+
+  const biasScore =
+    (record.biasSignals.softenedScore ? 1 : 0) +
+    (record.biasSignals.chatDominated ? 1 : 0) +
+    (record.biasSignals.delayedRtlNoAction ? 1 : 0);
+
+  const biasLevel: BoundaryBiasLevel =
+    biasScore >= 2 || quadrant === 'terlalu_akrab'
+      ? biasScore >= 2
+        ? 'tinggi'
+        : 'waspada'
+      : biasScore === 1
+      ? 'waspada'
+      : 'rendah';
+
+  return { warmthIndex, boundaryIndex, quadrant, biasScore, biasLevel };
+}
+
+
 
 
 

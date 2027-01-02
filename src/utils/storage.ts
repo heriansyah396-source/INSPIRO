@@ -24,6 +24,7 @@ import { SEED_RPP_REVIEW_RECORDS } from '../data/seedRppReview';
 import { SEED_CONSTRUCTIVE_ALIGNMENT_RECORDS } from '../data/seedConstructiveAlignment';
 import { SEED_MASDA_ARTICULATIONS } from '../data/seedMasda';
 import { SEED_EMPAT_WAJAH_GURU } from '../data/seedEmpatWajahGuru';
+import { SEED_PROFESSIONAL_BOUNDARIES } from '../data/seedProfessionalBoundaries';
 import { DEFAULT_SIDRAP_LOGO, DEFAULT_TUTWURI_LOGO } from '../data/defaultLogos';
 import {
   AppSettings,
@@ -78,7 +79,12 @@ import {
   EMPAT_WAJAH_DEFINITIONS,
   EMPAT_WAJAH_ETHICAL_NOTE,
   EMPAT_WAJAH_OBS_ITEMS,
-  EMPAT_WAJAH_ROOT_CAUSE_FACTORS
+  EMPAT_WAJAH_ROOT_CAUSE_FACTORS,
+  ProfessionalBoundaryRecord,
+  BOUNDARY_PRINCIPLE_NOTE,
+  BOUNDARY_QUADRANT_META,
+  BOUNDARY_REFLECTION_ITEMS,
+  BOUNDARY_BIAS_SIGNALS
 } from '../types/inspiro';
 
 const TEACHERS_KEY = 'inspiro_teachers';
@@ -4523,6 +4529,203 @@ export function exportEmpatWajahGuruToWord(
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+// ==========================================
+// KOMPAS BATAS PROFESIONAL
+// ==========================================
+
+const PROFESSIONAL_BOUNDARIES_KEY = 'inspiro_professional_boundaries_v1';
+
+export function getProfessionalBoundaryRecords(): ProfessionalBoundaryRecord[] {
+  try {
+    const raw = localStorage.getItem(PROFESSIONAL_BOUNDARIES_KEY);
+    if (!raw) {
+      localStorage.setItem(PROFESSIONAL_BOUNDARIES_KEY, JSON.stringify(SEED_PROFESSIONAL_BOUNDARIES));
+      return SEED_PROFESSIONAL_BOUNDARIES;
+    }
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed;
+    return SEED_PROFESSIONAL_BOUNDARIES;
+  } catch (err) {
+    console.error('Error reading professional boundary records:', err);
+    return SEED_PROFESSIONAL_BOUNDARIES;
+  }
+}
+
+export function saveProfessionalBoundaryRecords(records: ProfessionalBoundaryRecord[]): void {
+  try {
+    localStorage.setItem(PROFESSIONAL_BOUNDARIES_KEY, JSON.stringify(records));
+  } catch (err) {
+    console.error('Error saving professional boundary records:', err);
+  }
+}
+
+export function saveProfessionalBoundaryRecord(record: ProfessionalBoundaryRecord): void {
+  const existing = getProfessionalBoundaryRecords();
+  const idx = existing.findIndex((r) => r.id === record.id);
+  const updated: ProfessionalBoundaryRecord = {
+    ...record,
+    updatedAt: new Date().toISOString()
+  };
+  if (idx >= 0) existing[idx] = updated;
+  else existing.unshift(updated);
+  saveProfessionalBoundaryRecords(existing);
+}
+
+export function deleteProfessionalBoundaryRecord(id: string): void {
+  const existing = getProfessionalBoundaryRecords();
+  saveProfessionalBoundaryRecords(existing.filter((r) => r.id !== id));
+}
+
+export function exportProfessionalBoundaryToWord(
+  record: ProfessionalBoundaryRecord,
+  settings: AppSettings
+): void {
+  const esc = (s?: string) =>
+    (s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\n/g, '<br/>');
+
+  const logoLeft = settings.logoUrl || DEFAULT_SIDRAP_LOGO;
+  const logoRight = settings.logoRightUrl || DEFAULT_TUTWURI_LOGO;
+  const qMeta = BOUNDARY_QUADRANT_META[record.quadrant];
+
+  const formattedDate = (() => {
+    try {
+      return new Date(`${record.date}T00:00:00`).toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    } catch {
+      return record.date;
+    }
+  })();
+
+  const itemRows = BOUNDARY_REFLECTION_ITEMS.map(
+    (item) => `
+      <tr>
+        <td style="text-align:center;">${esc(item.code)}</td>
+        <td>${item.axis === 'x_warmth' ? 'Kehangatan Relasi' : 'Ketegasan Batas'}</td>
+        <td><strong>${esc(item.label)}:</strong> ${esc(item.statement)}</td>
+        <td style="text-align:center; font-weight:bold;">${record.scores[item.code] || 0} / 4</td>
+      </tr>`
+  ).join('');
+
+  const biasRows = BOUNDARY_BIAS_SIGNALS.map(
+    (sig) => `
+      <tr>
+        <td>${esc(sig.question)}</td>
+        <td style="text-align:center; font-weight:bold;">${record.biasSignals[sig.key] ? 'YA (Waspada)' : 'Tidak'}</td>
+      </tr>`
+  ).join('');
+
+  const html = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:w="urn:schemas-microsoft-com:office:word"
+          xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+      <meta charset="utf-8"/>
+      <title>Kompas Batas Profesional - ${esc(record.schoolName)}</title>
+      <style>
+        @page { size: A4; margin: 1.6cm; }
+        body { font-family: 'Times New Roman', serif; color: #0f172a; font-size: 10pt; line-height: 1.45; }
+        table { border-collapse: collapse; width: 100%; margin-bottom: 10px; }
+        th, td { border: 1px solid #334155; padding: 5px 8px; vertical-align: top; }
+        th { background: #f1f5f9; font-weight: bold; text-align: left; }
+        h1 { font-size: 13pt; margin: 6px 0 2px 0; text-align: center; text-transform: uppercase; }
+        h2 { font-size: 10.5pt; margin: 12px 0 5px 0; text-transform: uppercase; border-bottom: 1.5px solid #0f172a; padding-bottom: 2px; }
+        .kop td { border: none; padding: 2px; }
+        .note { border: 1px solid #d97706; background: #fffbeb; padding: 7px 9px; font-size: 8.8pt; margin-bottom: 10px; }
+      </style>
+    </head>
+    <body>
+      <table class="kop" style="border-bottom: 2.5px double #0f172a; margin-bottom: 10px;">
+        <tr>
+          <td style="width:14%;"><img src="${logoLeft}" width="56" height="56"/></td>
+          <td style="width:72%; text-align:center;">
+            <div style="font-size:10.5pt; font-weight:bold; text-transform:uppercase;">${esc(settings.governmentAgency || 'DINAS PENDIDIKAN DAN KEBUDAYAAN')}</div>
+            <div style="font-size:12.5pt; font-weight:bold; text-transform:uppercase;">PENGAWAS SEKOLAH PEMBINA</div>
+            <div style="font-size:8.8pt; color:#334155;">${esc(settings.schoolAddress || settings.schoolCity || '')}</div>
+          </td>
+          <td style="width:14%; text-align:right;"><img src="${logoRight}" width="56" height="56"/></td>
+        </tr>
+      </table>
+
+      <h1>Kompas Batas Profesional</h1>
+      <p style="text-align:center; font-size:9.3pt; color:#334155; margin:0 0 8px 0;">
+        Refleksi Keseimbangan Keakraban dan Wibawa Pengawas (Warmth with Boundaries)
+      </p>
+      <div class="note"><strong>Landasan Refleksi:</strong> ${esc(BOUNDARY_PRINCIPLE_NOTE)}</div>
+
+      <table style="font-size:9.3pt;">
+        <tr><td style="width:28%; background:#f8fafc; font-weight:bold;">Satuan Pendidikan</td><td>${esc(record.schoolName)}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Mitra Relasi</td><td>${esc(record.targetName)} (${esc(record.targetRole)})</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Intensitas Kedekatan</td><td>${esc(record.visitFrequencyNote || '-')}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Tanggal Refleksi</td><td>${esc(formattedDate)}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Posisi Kuadran Relasi</td><td><strong>${esc(qMeta.label)}</strong> &nbsp;|&nbsp; Kehangatan: ${record.warmthIndex.toFixed(2)}/4 &middot; Batas: ${record.boundaryIndex.toFixed(2)}/4</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Tingkat Risiko Bias Keakraban</td><td><strong>${record.biasLevel.toUpperCase()}</strong> (${record.biasScore}/3 sinyal terdeteksi)</td></tr>
+      </table>
+
+      <h2>1. Ceklis Refleksi Diri Pengawas (12 Indikator: W-1 s.d. W-6 &amp; B-1 s.d. B-6)</h2>
+      <table style="font-size:8.8pt;">
+        <thead><tr><th style="width:9%; text-align:center;">Kode</th><th style="width:20%;">Dimensi</th><th style="width:60%;">Indikator Refleksi</th><th style="width:11%; text-align:center;">Skor</th></tr></thead>
+        <tbody>
+          ${itemRows}
+          <tr style="background:#ecfdf5; font-weight:bold;">
+            <td colspan="3">Rata-rata Kehangatan &amp; Kedekatan Relasi (W-1 s.d. W-6)</td>
+            <td style="text-align:center;">${record.warmthIndex.toFixed(2)} / 4</td>
+          </tr>
+          <tr style="background:#eff6ff; font-weight:bold;">
+            <td colspan="3">Rata-rata Ketegasan Batas &amp; Standar (B-1 s.d. B-6)</td>
+            <td style="text-align:center;">${record.boundaryIndex.toFixed(2)} / 4</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>2. Detektor Sinyal Bias Keakraban (Familiarity Breeds Contempt)</h2>
+      <table style="font-size:9pt;">
+        <thead><tr><th style="width:76%;">Pertanyaan Deteksi Dini</th><th style="width:24%; text-align:center;">Jawaban</th></tr></thead>
+        <tbody>${biasRows}</tbody>
+      </table>
+
+      <h2>3. Refleksi Pribadi &amp; Penyesuaian Batas Profesional</h2>
+      <table style="font-size:9.2pt;">
+        <tr><td style="width:28%; background:#f8fafc; font-weight:bold;">Refleksi Pribadi</td><td>${esc(record.personalReflection || '-')}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Rencana Penyesuaian</td><td>${esc(record.boundaryAdjustmentPlan || '-')}</td></tr>
+        <tr><td style="background:#f8fafc; font-weight:bold;">Komitmen Kunjungan Berikutnya</td><td>${esc(record.nextVisitCommitment || '-')}</td></tr>
+      </table>
+
+      <table class="kop" style="margin-top:26px;">
+        <tr>
+          <td style="width:55%;">&nbsp;</td>
+          <td style="width:45%; text-align:center;">
+            ${esc(settings.schoolCity || 'Pangkajene')}, ${esc(formattedDate)}<br/>
+            <strong>Pengawas Sekolah,</strong>
+            <div style="height:56px;">&nbsp;</div>
+            <strong><u>${esc(record.supervisorName || settings.supervisorName || '................................')}</u></strong><br/>
+            NIP. ${esc(record.supervisorNip || settings.supervisorNip || '-')}
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const safeName = (record.schoolName || 'Refleksi').replace(/[^a-zA-Z0-9]/g, '_').slice(0, 35);
+  a.download = `Kompas_Batas_Profesional_${safeName}_${record.date}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 
 
 

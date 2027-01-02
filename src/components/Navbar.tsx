@@ -132,6 +132,10 @@ const TAB_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
     title: 'Refleksi 360° & Pesan Moral Pengawas',
     subtitle: 'Suara hati guru (tanpa login) & kepala sekolah, Barometer Kehadiran 4 Dimensi, dan Cermin Refleksi AI'
   },
+  'professional-boundaries': {
+    title: 'Kompas Batas Profesional',
+    subtitle: 'Menjaga Keseimbangan Keakraban dan Wibawa Pengawas (Warmth with Boundaries)'
+  },
   'synthesis-contribution': {
     title: 'Interpretasi Temuan, Kontribusi & Sintesis',
     subtitle: 'Muara terpadu lintas modul INSPIRO: pemaknaan temuan empiris, peta kontribusi nyata, dan sintesis strategis'
